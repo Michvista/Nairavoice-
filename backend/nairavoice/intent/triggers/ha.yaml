@@ -1,0 +1,16 @@
+# Hausa. PLACEHOLDER pending native speaker review.
+language: ha
+reviewed: false
+intents:
+  send_money:
+    - [tura]
+    - [aika]
+  check_balance:
+    - [nawa, ya, rage]
+    - [kudina, nawa]
+  buy_airtime:
+    - [kati]
+  cancel:
+    - [fasa]
+  repeat:
+    - [sake, fada]

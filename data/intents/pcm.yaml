@@ -1,0 +1,18 @@
+language: pcm
+reviewed: false
+examples:
+  send_money:
+    - Abeg send two thousand give Bisi
+    - Send 2k give Mama Nkechi
+  buy_airtime:
+    - Load 500 for my MTN
+    - Abeg buy card of two hundred
+  check_balance:
+    - How much remain for my account?
+    - Wetin remain for my account
+  identify_note:
+    - Which money be this
+  cancel:
+    - Leave am
+  repeat:
+    - Talk am again

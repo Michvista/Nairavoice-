@@ -1,0 +1,60 @@
+# Trigger word sets per intent. A trigger matches when every word in it appears
+# in the sentence, in any order. English triggers are loaded for every
+# language because speakers code switch.
+language: en
+reviewed: true
+intents:
+  buy_airtime:
+    - [airtime]
+    - [recharge]
+    - [recharge, card]
+    - [data, bundle]
+  send_money:
+    - [send]
+    - [transfer]
+    - [pay]
+  check_balance:
+    - [balance]
+    - [how, much, money]
+  last_transactions:
+    - [transactions]
+    - [transaction, history]
+    - [last, payments]
+  read_alert:
+    - [alert]
+    - [last, sms]
+  check_message:
+    - [message, real]
+    - [scam]
+    - [message, fake]
+    - [check, message]
+  identify_note:
+    - [what, note]
+    - [which, note]
+    - [identify, note]
+  count_money:
+    - [count, money]
+    - [count, notes]
+    - [count]
+  add_helper:
+    - [add, helper]
+    - [new, helper]
+  remove_helper:
+    - [remove, helper]
+    - [delete, helper]
+  read_helper_history:
+    - [helper, history]
+  more_detail:
+    - [more, detail]
+    - [more, details]
+  repeat:
+    - [say, again]
+    - [repeat]
+    - [again]
+  cancel:
+    - [cancel]
+    - [stop]
+    - [never, mind]
+  help:
+    - [help]
+    - [what, can, you, do]

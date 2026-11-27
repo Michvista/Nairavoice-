@@ -1,0 +1,30 @@
+# Nigerian Pidgin. Draft from the build doc, to be rewritten by native
+# speakers in week 1.
+language: pcm
+reviewed: false
+intents:
+  buy_airtime:
+    - [load, card]
+    - [buy, card]
+    - [load, airtime]
+    - [load]
+  send_money:
+    - [send, give]
+    - [abeg, send]
+  check_balance:
+    - [how, much, remain]
+    - [wetin, remain]
+    - [how, much, i, get]
+  last_transactions:
+    - [wetin, i, don, spend]
+  repeat:
+    - [talk, am, again]
+    - [yarn, am, again]
+  cancel:
+    - [leave, am]
+    - ["no", do, am]
+  identify_note:
+    - [which, money, be, this]
+    - [wetin, be, this, money]
+  count_money:
+    - [count, my, money]

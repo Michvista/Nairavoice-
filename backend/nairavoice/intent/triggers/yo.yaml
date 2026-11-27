@@ -1,0 +1,18 @@
+# Yoruba, diacritics removed. PLACEHOLDER pending native speaker review.
+# Do not claim Yoruba in a demo until reviewed is true.
+language: yo
+reviewed: false
+intents:
+  send_money:
+    - [fi, ranse]
+    - [san, owo]
+  check_balance:
+    - [elo, lo, ku]
+    - [owo, mi, ku]
+  buy_airtime:
+    - [kaadi]
+    - [ra, kaadi]
+  cancel:
+    - [fi, sile]
+  repeat:
+    - [tun, so]

@@ -1,0 +1,49 @@
+# Example phrases per intent. Training and test data, split 80/20 by
+# ml/intent/split.py. Target: 40 phrases per intent from native speakers.
+language: en
+reviewed: false
+examples:
+  send_money:
+    - Send two thousand to Bisi
+    - Send 2k to Bisi
+    - Transfer five thousand naira to Mama Nkechi
+    - Pay Tunde one thousand
+    - Send 2000 to 0234567891 GTBank
+  buy_airtime:
+    - Buy 500 airtime
+    - Recharge my line with a thousand
+    - Buy MTN airtime for two hundred
+  check_balance:
+    - What's my balance?
+    - Check my balance
+    - How much money do I have
+  last_transactions:
+    - Read my last five transactions
+    - Tell me my transaction history
+  read_alert:
+    - Read my last alert
+    - What did my last alert say
+  identify_note:
+    - What note is this?
+    - Which note am I holding
+  count_money:
+    - Count my money
+    - Count these notes
+  check_message:
+    - Is this message real?
+    - Check this message for scam
+  add_helper:
+    - Add a helper
+    - I want a new helper
+  remove_helper:
+    - Remove my helper
+    - Delete my helper
+  repeat:
+    - Say that again
+    - Repeat
+  cancel:
+    - Cancel
+    - Stop
+  help:
+    - Help
+    - What can you do

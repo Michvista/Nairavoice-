@@ -1,0 +1,15 @@
+# Igbo. PLACEHOLDER pending native speaker review.
+language: ig
+reviewed: false
+intents:
+  send_money:
+    - [zipu]
+    - [zigara]
+  check_balance:
+    - [ego, ole, foduru]
+  buy_airtime:
+    - [kaadi]
+  cancel:
+    - [kagbuo]
+  repeat:
+    - [kwughachi]
