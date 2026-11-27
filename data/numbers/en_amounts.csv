@@ -1,0 +1,22 @@
+phrase,expected_naira
+two thousand,2000
+two thousand five hundred,2500
+two thousand five hundred and fifty,2550
+twenty five hundred,2500
+2.5k,2500
+2k,2000
+two k,2000
+5 hundred,500
+"2,000",2000
+₦500,500
+N1500,1500
+a thousand,1000
+one hundred thousand,100000
+half a million,500000
+two and a half thousand,2500
+one million two hundred thousand,1200000
+fifteen thousand,15000
+ninety nine,99
+1.5 million,1500000
+one fifty thousand,150000
+three grand,3000
