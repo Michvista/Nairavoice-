@@ -1,0 +1,6 @@
+# Prompts for language code "ha" are written by native speakers, never machine
+# translated (build doc section 4). Until they are, every key falls back to
+# English and the app tells the user so.
+language: ha
+reviewed: false
+prompts: {}

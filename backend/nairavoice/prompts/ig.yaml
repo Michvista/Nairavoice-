@@ -1,0 +1,6 @@
+# Prompts for language code "ig" are written by native speakers, never machine
+# translated (build doc section 4). Until they are, every key falls back to
+# English and the app tells the user so.
+language: ig
+reviewed: false
+prompts: {}

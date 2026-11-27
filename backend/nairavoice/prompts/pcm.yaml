@@ -1,0 +1,16 @@
+# Nigerian Pidgin. First drafts adapted from the build doc. A native speaker
+# must review every line before Pidgin is claimed in the demo. Keys that are
+# missing here fall back to English.
+language: pcm
+reviewed: false
+prompts:
+  listening: "I dey hear you."
+  not_understood: "Sorry, I no catch am. Abeg talk am again."
+  ask_amount: "How much you wan send?"
+  ask_recipient: "Who you wan send am give?"
+  transfer_readback: "Send {amount} give {account_name} for {bank_name}. Charge na {fee}. Put your PIN."
+  transfer_done: "E don go. {amount} don reach {account_name}. Wetin remain na {balance}."
+  cancelled: "I don cancel am. No money comot."
+  balance: "Wetin remain for your account na {balance}."
+  pin_wrong: "PIN no correct. You get {attempts_left} more try."
+  no_network: "Network no dey. I fit still read money and your last alert."
