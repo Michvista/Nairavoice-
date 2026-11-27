@@ -1,0 +1,59 @@
+"""Runtime configuration.
+
+Every setting comes from the environment (prefix NV_) so the same image runs in
+local development, CI and the hosted demo. No secrets live in the repository.
+"""
+
+from enum import StrEnum
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class SpeechProviderName(StrEnum):
+    MOCK = "mock"
+    SPITCH = "spitch"
+    NAIJALINGO = "naijalingo"
+
+
+class BankAdapterName(StrEnum):
+    SANDBOX = "sandbox"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="NV_", env_file=".env", extra="ignore")
+
+    environment: str = "development"
+    database_url: str = "sqlite:///./nairavoice.db"
+
+    speech_provider: SpeechProviderName = SpeechProviderName.MOCK
+    speech_api_key: str | None = None
+    speech_api_base_url: str | None = None
+
+    bank_adapter: BankAdapterName = BankAdapterName.SANDBOX
+    seed_sandbox: bool = True
+
+    # Sandbox sign in. When true the OTP is returned in the response so judges
+    # and testers can sign in without a real SMS gateway. Never true in a pilot.
+    expose_sandbox_otp: bool = True
+    otp_ttl_seconds: int = 300
+    session_ttl_hours: int = 24 * 7
+
+    # Money rules (amounts in kobo).
+    default_second_confirm_limit_kobo: int = 20_000_00
+    default_daily_limit_kobo: int = 200_000_00
+    transfer_fee_kobo: int = 10_00
+    pending_transfer_ttl_seconds: int = 300
+    max_transfers_per_minute: int = 3
+
+    # PIN lockout.
+    max_pin_attempts: int = 3
+    pin_lockout_minutes: int = 10
+
+    intent_confidence_threshold: float = Field(default=0.7, ge=0, le=1)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

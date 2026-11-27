@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+build/
+dist/
+*.db
+
+# Secrets and local config
+.env
+*.keystore
+*.jks
+local.properties
+
+# Android and Gradle
+.gradle/
+android/**/build/
+android/.idea/
+*.apk
+*.aab
+captures/
+
+# ML artifacts are released, not committed
+ml/**/runs/
+ml/**/*.h5
+ml/**/*.keras
+ml/**/*.tflite
+data/naira_notes/
+
+# Auditor output
+auditor/reports/
+
+# Editors
+.idea/
+.vscode/
+.DS_Store
