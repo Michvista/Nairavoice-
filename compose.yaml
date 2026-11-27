@@ -1,0 +1,32 @@
+# docker compose up
+# API on http://localhost:8000, interactive docs on http://localhost:8000/docs
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nairavoice
+      POSTGRES_PASSWORD: nairavoice
+      POSTGRES_DB: nairavoice
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nairavoice"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      NV_DATABASE_URL: postgresql+psycopg://nairavoice:nairavoice@db:5432/nairavoice
+      NV_SEED_SANDBOX: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
