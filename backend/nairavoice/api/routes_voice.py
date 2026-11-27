@@ -1,0 +1,157 @@
+import logging
+import time
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, Response, UploadFile
+from sqlalchemy import select
+
+from nairavoice.api.deps import BankDep, SessionDep, SettingsDep, SpeechDep, UserDep
+from nairavoice.api.presenters import beneficiary_out, money
+from nairavoice.api.schemas import (
+    IntentOut,
+    IntentRequest,
+    Language,
+    SlotsOut,
+    SpeechOut,
+    SynthesizeRequest,
+    TranscriptOut,
+    VoiceCommandOut,
+)
+from nairavoice.bank import BankAdapter
+from nairavoice.config import Settings
+from nairavoice.intent import Intent, ParsedIntent, parse
+from nairavoice.models import Beneficiary, User
+from nairavoice.numbers.text import normalise
+from nairavoice.prompts import Speech, label, say
+
+router = APIRouter(tags=["voice"])
+log = logging.getLogger("nairavoice.voice")
+
+MAX_AUDIO_BYTES = 512 * 1024  # about four minutes of 16 kHz Opus
+
+
+def _matches(session, user: User, name: str) -> list[Beneficiary]:
+    """Contacts whose nickname, or failing that whose bank name, matches."""
+    wanted = set(normalise(name).split())
+    rows = list(session.scalars(select(Beneficiary).where(Beneficiary.user_id == user.id)))
+    by_nickname = [r for r in rows if wanted <= set(normalise(r.nickname).split())]
+    if by_nickname:
+        return by_nickname
+    return [r for r in rows if wanted & set(normalise(r.account_name).split())]
+
+
+def _follow_up_speech(lang: str, parsed: ParsedIntent, matches: list[Beneficiary], names: dict):
+    slots = parsed.slots
+    if parsed.follow_up == "ask_amount_ambiguous":
+        a, b = slots.amount_candidates_kobo[:2]
+        return say(lang, "ask_amount_ambiguous", option_a=money(a), option_b=money(b))
+    if parsed.follow_up == "confirm_intent":
+        return say(
+            lang, "confirm_intent", intent_label=label(lang, "intent_labels", parsed.intent.value)
+        )
+    if parsed.follow_up:
+        return say(lang, parsed.follow_up)
+    if parsed.intent == Intent.SEND_MONEY and slots.recipient and slots.account_number is None:
+        if not matches:
+            return say(lang, "recipient_not_found", name=slots.recipient.title())
+        if len(matches) > 1:
+            options = ", and ".join(
+                f"{m.account_name.title()}, {names.get(m.bank_code, m.bank_code)}" for m in matches
+            )
+            return say(
+                lang,
+                "recipient_choice",
+                count=len(matches),
+                name=slots.recipient.title(),
+                options=options,
+            )
+    return None
+
+
+def interpret(
+    session, bank: BankAdapter, settings: Settings, user: User, text: str, lang: str
+) -> IntentOut:
+    parsed = parse(text, lang, settings.intent_confidence_threshold)
+    names = {b.code: b.name for b in bank.list_banks()}
+    matches: list[Beneficiary] = []
+    if parsed.intent == Intent.SEND_MONEY and parsed.slots.recipient:
+        matches = _matches(session, user, parsed.slots.recipient)
+    speech: Speech | None = _follow_up_speech(lang, parsed, matches, names)
+    s = parsed.slots
+    return IntentOut(
+        intent=parsed.intent.value,
+        confidence=parsed.confidence,
+        slots=SlotsOut(
+            amount_kobo=s.amount_kobo,
+            amount_candidates_kobo=s.amount_candidates_kobo,
+            recipient=s.recipient,
+            account_number=s.account_number,
+            bank_code=s.bank_code,
+            network=s.network,
+            phone=s.phone,
+            count=s.count,
+        ),
+        missing_slots=parsed.missing_slots,
+        needs_pin=parsed.needs_pin,
+        recipient_matches=[
+            beneficiary_out(m, names.get(m.bank_code, m.bank_code)) for m in matches
+        ],
+        speech=SpeechOut.of(speech) if speech else None,
+    )
+
+
+@router.post("/v1/speech/transcribe", response_model=TranscriptOut)
+async def transcribe(
+    speech: SpeechDep,
+    user: UserDep,
+    audio: Annotated[UploadFile, File(description="16 kHz mono Opus or WAV")],
+    language: Annotated[Language | None, Form()] = None,
+) -> TranscriptOut:
+    data = await audio.read(MAX_AUDIO_BYTES + 1)
+    lang = language or user.language
+    result = speech.transcribe(data[:MAX_AUDIO_BYTES], lang, audio.content_type or "")
+    return TranscriptOut(**result.__dict__)
+
+
+@router.post("/v1/speech/synthesize", response_class=Response)
+def synthesize(body: SynthesizeRequest, speech: SpeechDep, user: UserDep) -> Response:
+    result = speech.synthesize(body.text, body.language, body.voice)
+    return Response(content=result.audio, media_type=result.media_type)
+
+
+@router.post("/v1/intent/parse", response_model=IntentOut)
+def parse_intent(
+    body: IntentRequest, session: SessionDep, bank: BankDep, settings: SettingsDep, user: UserDep
+) -> IntentOut:
+    return interpret(session, bank, settings, user, body.text, body.language or user.language)
+
+
+@router.post("/v1/voice/command", response_model=VoiceCommandOut)
+async def voice_command(
+    session: SessionDep,
+    bank: BankDep,
+    settings: SettingsDep,
+    speech: SpeechDep,
+    user: UserDep,
+    audio: Annotated[UploadFile, File()],
+    language: Annotated[Language | None, Form()] = None,
+) -> VoiceCommandOut:
+    """Transcribe and parse in one round trip, which matters on 3G.
+
+    Every step is timed and logged against the 2.5 second target.
+    """
+    lang = language or user.language
+    started = time.perf_counter()
+    data = await audio.read(MAX_AUDIO_BYTES + 1)
+    transcript = speech.transcribe(data[:MAX_AUDIO_BYTES], lang, audio.content_type or "")
+    heard = time.perf_counter()
+    result = interpret(session, bank, settings, user, transcript.text, lang)
+    done = time.perf_counter()
+    timings = {
+        "transcribe": round((heard - started) * 1000, 1),
+        "parse": round((done - heard) * 1000, 1),
+    }
+    log.info("voice_command provider=%s lang=%s timings=%s", transcript.provider, lang, timings)
+    return VoiceCommandOut(
+        transcript=TranscriptOut(**transcript.__dict__), result=result, timings_ms=timings
+    )

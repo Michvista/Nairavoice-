@@ -1,0 +1,77 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from nairavoice import __version__
+from nairavoice.api import routes_auth, routes_money, routes_safety, routes_voice
+from nairavoice.api.presenters import money
+from nairavoice.api.schemas import ErrorOut, SpeechOut
+from nairavoice.bank.seed import seed_sandbox
+from nairavoice.config import Settings, get_settings
+from nairavoice.db import Database
+from nairavoice.demo import seed_demo_user
+from nairavoice.errors import DomainError
+from nairavoice.prompts import say
+from nairavoice.speech import build_speech_provider
+
+log = logging.getLogger("nairavoice")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        db = Database(settings.database_url)
+        if settings.database_url.startswith("sqlite"):
+            # Local development and tests. PostgreSQL uses Alembic migrations.
+            db.create_all()
+        if settings.seed_sandbox:
+            with db.session() as session:
+                seed_sandbox(session)
+                seed_demo_user(session, settings)
+        app.state.db = db
+        app.state.settings = settings
+        app.state.speech = build_speech_provider(settings)
+        yield
+        db.engine.dispose()
+
+    app = FastAPI(
+        title="NairaVoice API",
+        version=__version__,
+        description=(
+            "Voice first money assistant for blind and low vision Nigerians. "
+            "Sandbox bank only. All money values are whole kobo."
+        ),
+        lifespan=lifespan,
+    )
+
+    @app.exception_handler(DomainError)
+    async def domain_error(request: Request, error: DomainError) -> JSONResponse:
+        lang = getattr(request.state, "language", "en")
+        params = {k: v for k, v in error.params.items() if not k.endswith("_kobo")}
+
+        for key, value in error.params.items():
+            if key.endswith("_kobo"):
+                params[key.removesuffix("_kobo")] = money(int(value))
+        try:
+            speech = say(lang, error.prompt, **params)
+        except (KeyError, IndexError):
+            speech = say(lang, "not_understood")
+        body = ErrorOut(code=error.code, speech=SpeechOut.of(speech))
+        return JSONResponse(status_code=error.status_code, content=body.model_dump())
+
+    @app.get("/healthz", tags=["ops"])
+    def health() -> dict[str, str]:
+        return {"status": "ok", "version": __version__}
+
+    for module in (routes_auth, routes_voice, routes_money, routes_safety):
+        app.include_router(module.router)
+    return app
