@@ -1,0 +1,180 @@
+"""Scam Guard rules.
+
+Rules come first because each warning must tell the user why in plain words.
+A learned classifier may be added later only if it beats these rules on the
+labelled message set (docs/evaluation.md), and even then a rule reason is
+always given.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from enum import StrEnum
+
+from nairavoice.numbers.text import normalise
+
+
+class Risk(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+@dataclass(frozen=True)
+class ScamReason:
+    code: str
+    # Extra detail for the prompt, for example which secret was asked for.
+    subject: str | None = None
+
+
+@dataclass(frozen=True)
+class ScamVerdict:
+    risk: Risk
+    reasons: tuple[ScamReason, ...]
+
+
+_SECRETS: dict[str, str] = {
+    "pin": "pin",
+    "otp": "otp",
+    "one time password": "otp",
+    "token": "otp",
+    "bvn": "bvn",
+    "bank verification number": "bvn",
+    "nin": "nin",
+    "cvv": "card",
+    "card number": "card",
+    "card details": "card",
+    "password": "password",
+}
+_REQUEST_WORDS = (
+    "send",
+    "share",
+    "provide",
+    "reply",
+    "verify",
+    "confirm",
+    "update",
+    "enter",
+    "submit",
+    "call",
+    "click",
+    "forward",
+    "give",
+    "drop",
+)
+# Real banks say these next to an OTP; remove them before looking for requests.
+_SAFE_DISCLAIMERS = (
+    "do not share",
+    "dont share",
+    "never share",
+    "do not disclose",
+    "dont disclose",
+    "will never ask",
+    "never ask",
+    "do not give",
+    "dont give",
+)
+_PRESSURE = (
+    "blocked",
+    "block",
+    "suspended",
+    "suspend",
+    "restricted",
+    "deactivated",
+    "deactivate",
+    "upgrade",
+    "verify",
+    "expire",
+    "expired",
+    "urgent",
+    "immediately",
+    "unblock",
+    "frozen",
+    "locked",
+    "reactivate",
+)
+_PRIZE = (
+    "won",
+    "winner",
+    "prize",
+    "lottery",
+    "promo",
+    "refund",
+    "reward",
+    "cash gift",
+    "you have been selected",
+    "grant",
+    "bonus",
+    "claim",
+)
+_BANK_CLAIMS = (
+    "bank",
+    "gtbank",
+    "gtb",
+    "access",
+    "first bank",
+    "uba",
+    "zenith",
+    "opay",
+    "palmpay",
+    "moniepoint",
+    "kuda",
+    "customer care",
+    "cbn",
+)
+_LINK = re.compile(
+    r"(https?://|www\.|\b[a-z0-9-]+\.(?:com|ng|net|org|xyz|info|link|top|online|site)\b"
+    r"|bit\.ly|tinyurl|wa\.me)",
+    re.IGNORECASE,
+)
+_PHONE_SENDER = re.compile(r"^\+?(?:234|0)[789][01]\d{8}$")
+
+
+def _contains(text: str, phrases: tuple[str, ...] | list[str]) -> str | None:
+    padded = f" {text} "
+    for phrase in phrases:
+        if f" {phrase} " in padded:
+            return phrase
+    return None
+
+
+def _first_secret(text: str) -> str | None:
+    """Return the secret mentioned first, so the warning names what was asked."""
+    padded = f" {text} "
+    found = [
+        (padded.find(f" {phrase} "), kind)
+        for phrase, kind in _SECRETS.items()
+        if f" {phrase} " in padded
+    ]
+    return min(found)[1] if found else None
+
+
+def check_message(text: str, sender: str | None = None) -> ScamVerdict:
+    """Check one SMS or chat message and explain any warning signs."""
+    has_link = bool(_LINK.search(text))
+    norm = normalise(text)
+    cleaned = norm
+    for disclaimer in _SAFE_DISCLAIMERS:
+        cleaned = cleaned.replace(disclaimer, " ")
+
+    reasons: list[ScamReason] = []
+    secret = _first_secret(norm)
+    if secret and _contains(cleaned, _REQUEST_WORDS):
+        reasons.append(ScamReason("asks_for_secret", secret))
+    if has_link and _contains(norm, _PRESSURE):
+        reasons.append(ScamReason("link_with_pressure"))
+    if _contains(norm, _PRIZE):
+        reasons.append(ScamReason("prize_or_refund"))
+    sender_clean = (sender or "").replace(" ", "")
+    if _PHONE_SENDER.match(sender_clean) and _contains(norm, _BANK_CLAIMS):
+        reasons.append(ScamReason("bank_from_phone_number"))
+
+    codes = {r.code for r in reasons}
+    if codes & {"asks_for_secret", "link_with_pressure"} or len(codes) >= 2:
+        risk = Risk.HIGH
+    elif codes:
+        risk = Risk.MEDIUM
+    else:
+        risk = Risk.LOW
+    return ScamVerdict(risk, tuple(reasons))
