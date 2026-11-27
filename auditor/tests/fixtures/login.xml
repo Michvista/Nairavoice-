@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<hierarchy rotation="0">
+  <node index="0" class="android.widget.FrameLayout" package="com.example.bank" text="" content-desc="" resource-id="" clickable="false" focusable="false" enabled="true" password="false" bounds="[0,0][1080,2340]">
+    <node index="0" class="android.widget.TextView" text="Welcome back" content-desc="" resource-id="com.example.bank:id/title" clickable="false" focusable="false" enabled="true" password="false" bounds="[60,200][1020,300]"/>
+    <node index="1" class="android.widget.EditText" text="" content-desc="" hint="" resource-id="com.example.bank:id/otp_input" clickable="true" focusable="true" enabled="true" password="false" bounds="[60,400][1020,560]"/>
+    <node index="2" class="android.widget.EditText" text="" content-desc="" hint="Phone number" resource-id="com.example.bank:id/phone" clickable="true" focusable="true" enabled="true" password="false" bounds="[60,600][1020,760]"/>
+    <node index="3" class="android.widget.ImageButton" text="" content-desc="" resource-id="com.example.bank:id/show_balance" clickable="true" focusable="true" enabled="true" password="false" bounds="[900,800][980,880]"/>
+    <node index="4" class="android.view.View" text="" content-desc="" resource-id="com.example.bank:id/custom_keypad" clickable="true" focusable="false" enabled="true" password="false" bounds="[60,1000][1020,1600]"/>
+    <node index="5" class="android.widget.Button" text="Sign in" content-desc="" resource-id="com.example.bank:id/sign_in" clickable="true" focusable="true" enabled="true" password="false" bounds="[60,1700][1020,1860]"/>
+    <node index="6" class="android.widget.ImageView" text="" content-desc="" resource-id="com.example.bank:id/balance_image" clickable="false" focusable="false" enabled="true" password="false" bounds="[60,1900][700,2100]"/>
+  </node>
+</hierarchy>
