@@ -1,0 +1,68 @@
+package app.nairavoice.nairaeye
+
+import android.content.Context
+import android.graphics.Bitmap
+import org.tensorflow.lite.Interpreter
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.MappedByteBuffer
+import java.nio.channels.FileChannel
+
+/**
+ * Runs the int8 MobileNetV3 note model fully on the device. No image ever
+ * leaves the phone. The model and labels ship in assets once trained
+ * (ml/naira_eye); until then [load] returns null and the screen says so.
+ */
+class NoteClassifier private constructor(
+    private val interpreter: Interpreter,
+    private val labels: List<Denomination>,
+) : AutoCloseable {
+    private val input: ByteBuffer =
+        ByteBuffer.allocateDirect(INPUT_SIZE * INPUT_SIZE * 3).order(ByteOrder.nativeOrder())
+    private val output = Array(1) { ByteArray(labels.size) }
+    private val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
+
+    fun classify(frame: Bitmap): Prediction {
+        val scaled = Bitmap.createScaledBitmap(frame, INPUT_SIZE, INPUT_SIZE, true)
+        scaled.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+        input.rewind()
+        for (pixel in pixels) {
+            input.put((pixel shr 16 and 0xFF).toByte())
+            input.put((pixel shr 8 and 0xFF).toByte())
+            input.put((pixel and 0xFF).toByte())
+        }
+        interpreter.run(input, output)
+        // Output is uint8 quantised probabilities.
+        val scores = output[0].map { (it.toInt() and 0xFF) / 255f }
+        val best = scores.indices.maxBy { scores[it] }
+        return Prediction(labels[best], scores[best])
+    }
+
+    override fun close() = interpreter.close()
+
+    companion object {
+        const val INPUT_SIZE = 224
+        const val MODEL_FILE = "naira_eye.tflite"
+        const val LABELS_FILE = "naira_eye_labels.txt"
+
+        fun load(context: Context): NoteClassifier? =
+            runCatching {
+                val labels =
+                    context.assets
+                        .open(LABELS_FILE)
+                        .bufferedReader()
+                        .readLines()
+                        .filter { it.isNotBlank() }
+                        .map(Denomination::fromLabel)
+                NoteClassifier(Interpreter(mapModel(context), Interpreter.Options().setNumThreads(2)), labels)
+            }.getOrNull()
+
+        private fun mapModel(context: Context): MappedByteBuffer =
+            context.assets.openFd(MODEL_FILE).use { fd ->
+                FileInputStream(fd.fileDescriptor).channel.use { channel ->
+                    channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength)
+                }
+            }
+    }
+}
