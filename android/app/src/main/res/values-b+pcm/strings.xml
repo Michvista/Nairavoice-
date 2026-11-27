@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nigerian Pidgin drafts. A native speaker must review every line. Missing
+     strings fall back to English. -->
+<resources>
+    <string name="say_no_network">Network no dey. I fit still read money and your last alert.</string>
+    <string name="say_cancelled">I don cancel am. No money comot.</string>
+    <string name="say_enter_pin">Put your PIN for the pad.</string>
+    <string name="say_yes_or_no">Abeg talk yes or no.</string>
+    <string name="say_note_unsure">I no sure. Turn the money for the other side.</string>
+</resources>

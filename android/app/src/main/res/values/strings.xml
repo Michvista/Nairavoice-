@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NairaVoice</string>
+
+    <!-- Screen reader labels. Short, and they say what happens, not what the element looks like. -->
+    <string name="cd_hold_to_talk">Hold to talk. Let go when you finish.</string>
+    <string name="cd_last_spoken">Last thing NairaVoice said</string>
+    <string name="cd_pin_pad">PIN pad. Four digits. Digits are not read aloud.</string>
+    <string name="cd_pin_delete">Delete last digit</string>
+    <string name="cd_pin_progress">%1$d of 4 entered</string>
+    <string name="cd_naira_eye">Naira Eye camera. Hold a note flat, about 20 centimetres away.</string>
+    <string name="cd_count_total">Total counted</string>
+    <string name="label_listening">Listening</string>
+    <string name="label_thinking">Working</string>
+    <string name="label_hold">Hold here and speak</string>
+    <string name="label_enter_pin">Enter your PIN</string>
+    <string name="label_count_mode">Counting</string>
+
+    <!-- Onboarding -->
+    <string name="say_welcome">Welcome to NairaVoice. Say your language, or tap once for English.</string>
+    <string name="say_tutorial">Hold the bottom of the screen and speak. Let go when you finish. Try it now: say hello.</string>
+    <string name="say_tutorial_done">Well done. Now say your phone number.</string>
+    <string name="say_set_pin">Choose a four digit PIN on the pad.</string>
+    <string name="say_set_pin_again">Enter the same PIN again.</string>
+    <string name="say_pin_mismatch">The two PINs were different. Let us try again.</string>
+    <string name="say_ready">You are ready. Hold the bottom of the screen and say what you need.</string>
+    <string name="say_permissions">I need the microphone to hear you.</string>
+
+    <!-- Spoken offline by the assistant -->
+    <string name="say_no_network">No network. I can still read notes and your last alerts.</string>
+    <string name="say_generic_error">Something went wrong. Please try again.</string>
+    <string name="say_cancelled">Cancelled. No money moved.</string>
+    <string name="say_enter_pin">Enter your PIN on the pad.</string>
+    <string name="say_yes_or_no">Please say yes or no.</string>
+    <string name="say_choose_again">Sorry, which one? Please say it again.</string>
+    <string name="say_earphones_ask">Earphones are not connected. Should I say it out loud?</string>
+    <string name="say_earphones_declined">Okay. Connect earphones and ask again.</string>
+    <string name="say_menu">Say one for balance, two to send money, three for airtime.</string>
+    <string name="say_menu_send_hint">Say who and how much. For example: send two thousand to Bisi.</string>
+    <string name="say_menu_airtime_hint">Say how much airtime. For example: buy five hundred airtime.</string>
+    <string name="say_alert_none">I found no bank alert on this phone.</string>
+    <string name="say_alert_debit">Debit. %1$s to %2$s.</string>
+    <string name="say_alert_credit">Credit. %1$s from %2$s.</string>
+    <string name="say_alert_balance">Balance %1$s.</string>
+    <string name="say_alert_unreadable">I could not read this alert. Here is the message.</string>
+    <string name="say_message_none">I found no message to check.</string>
+    <string name="say_helper_ask_name">What is your helper\'s name?</string>
+    <string name="say_helper_ask_limit">How much can your helper ask for each day?</string>
+    <string name="say_helper_none">You have no helper.</string>
+    <string name="say_note">%1$s naira.</string>
+    <string name="say_note_unsure">I\'m not sure. Turn the note over.</string>
+    <string name="say_note_total">Total %1$s.</string>
+    <string name="say_note_hold">Hold the note flat, twenty centimetres away.</string>
+    <string name="say_note_model_missing">The note model is not installed yet.</string>
+</resources>
