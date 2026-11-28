@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from nairavoice import __version__
-from nairavoice.api import routes_auth, routes_money, routes_safety, routes_voice
+from nairavoice.api import routes_auth, routes_money, routes_notes, routes_safety, routes_voice
 from nairavoice.api.presenters import money
 from nairavoice.api.schemas import ErrorOut, SpeechOut
 from nairavoice.bank.seed import seed_sandbox
@@ -18,6 +18,7 @@ from nairavoice.config import Settings, get_settings
 from nairavoice.db import Database
 from nairavoice.demo import seed_demo_user
 from nairavoice.errors import DomainError
+from nairavoice.notes import load_note_model
 from nairavoice.prompts import say, use_drafts
 from nairavoice.speech import build_speech_provider
 
@@ -41,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db = db
         app.state.settings = settings
         app.state.speech = build_speech_provider(settings)
+        app.state.notes = load_note_model(settings.note_model_path)
         yield
         db.engine.dispose()
 
@@ -73,6 +75,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok", "version": __version__}
 
-    for module in (routes_auth, routes_voice, routes_money, routes_safety):
+    for module in (routes_auth, routes_voice, routes_money, routes_safety, routes_notes):
         app.include_router(module.router)
     return app

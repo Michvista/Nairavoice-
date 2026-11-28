@@ -19,7 +19,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5", "black>=24.4"]
+dev = ["pytest>=8", "ruff>=0.5", "black>=24.4", "pillow>=10.0", "numpy>=1.26"]
+# Server side Naira Eye for the web app.
+vision = ["ai-edge-litert>=2.4", "pillow>=10.0", "numpy>=1.26"]
 
 [build-system]
 requires = ["setuptools>=69"]

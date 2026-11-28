@@ -47,6 +47,10 @@ prompts:
   helper_removed: "Your helper has been removed."
   helper_request: "{helper} wants to send {amount} to {account_name} from your account. Approve?"
   no_network: "No network. I can still read notes and your last alerts."
+  note_value: "{amount}."
+  note_unsure: "I'm not sure. Turn the note over."
+  note_none: "I don't see a note. Hold it flat, twenty centimetres away."
+  note_unavailable: "Note reading is not available right now."
   secret_names:
     pin: "PIN"
     otp: "one time password"
