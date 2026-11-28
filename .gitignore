@@ -41,3 +41,5 @@ auditor/reports/
 # Training inputs fetched by scripts, never committed
 data/naira_scenes/
 data/backgrounds/
+# The shipped note model is small (about 2 MB) and needed for Naira Eye to work out of the box
+!android/app/src/main/assets/naira_eye.tflite

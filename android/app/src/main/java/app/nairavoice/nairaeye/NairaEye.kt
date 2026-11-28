@@ -52,7 +52,8 @@ sealed interface VoteResult {
  */
 class FrameVoter(
     private val framesToAgree: Int = 3,
-    private val threshold: Float = 0.85f,
+    // Tuned on the validation split by ml/naira_eye/train.py (metrics in docs/evaluation.md).
+    private val threshold: Float = 0.86f,
     private val unsureAfterFrames: Int = 20,
 ) {
     private var streakLabel: Denomination? = null

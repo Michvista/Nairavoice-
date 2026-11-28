@@ -31,7 +31,24 @@ keys, week 1).
 
 **Naira Eye accuracy.** Held out physical notes plus 50 live tries by
 testers. Target: 97% or more on the test set, wrong denomination under 1%.
-Result: not yet measured (photo collection starts week 1).
+
+Result on public data, 28 Nov 2026 (model shipped in the app, float16, 1.9 MB):
+
+* Data: ADEKCURR-DB, 580 photos (CC BY 4.0), each note composited into 5
+  synthetic scenes, plus 600 background only images for NOT_A_NOTE. Split by
+  physical note: 640 test images from 136 notes the model never saw.
+* Top 1 accuracy **94.2%**.
+* Confident wrong denomination **1.4%** of single frames, at the 0.86
+  threshold chosen on the validation split. Above the 1% target. The app
+  also requires three frames in a row to agree before speaking, which lowers
+  this further; that effect has not been measured.
+* "Not sure" on 16% of single frames.
+* An int8 export scored 47% top 1 (versus 67% for its float model in an
+  earlier run), so int8 is not shipped.
+
+These scenes are synthetic and the notes are clean, so this is an upper
+bound. The real figure comes from live tries by testers with worn notes in
+real light.
 
 **Scam Guard.** 200 scam against 200 real messages. Target: recall 90% or
 more, false alarms under 5%.

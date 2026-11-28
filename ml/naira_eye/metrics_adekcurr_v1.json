@@ -1,0 +1,6 @@
+{
+  "top1_accuracy": 0.940625,
+  "wrong_denomination_rate": 0.0140625,
+  "not_sure_rate": 0.159375,
+  "threshold": 0.86
+}

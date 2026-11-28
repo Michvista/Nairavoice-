@@ -27,6 +27,12 @@ redesigned notes are confirmed in ADEKCURR; scenes are synthetic, not real
 camera frames; NOT_A_NOTE has no other currencies or paper. Treat test
 scores on this data as an upper bound, not as field accuracy.
 
+## Current model
+
+Trained 28 Nov 2026: 10 frozen epochs then 20 fine tuning epochs (top 60
+backbone layers, learning rate 1e-4). Test metrics in
+`metrics_adekcurr_v1.json` and `docs/evaluation.md`.
+
 ## Collection still needed
 
 * Who collected: team member IDs and tester IDs, never names.
