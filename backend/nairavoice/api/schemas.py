@@ -20,11 +20,17 @@ class SpeechOut(BaseModel):
     text: str
     language: str
     fallback: bool
+    # True when the text is an unreviewed machine draft (NV_USE_DRAFT_PROMPTS).
+    draft: bool = False
 
     @classmethod
     def of(cls, speech: Speech) -> SpeechOut:
         return cls(
-            key=speech.key, text=speech.text, language=speech.language, fallback=speech.fallback
+            key=speech.key,
+            text=speech.text,
+            language=speech.language,
+            fallback=speech.fallback,
+            draft=speech.draft,
         )
 
 

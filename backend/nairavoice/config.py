@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     max_pin_attempts: int = 3
     pin_lockout_minutes: int = 10
 
+    # Speak the unreviewed Yoruba, Hausa and Igbo drafts in prompts/drafts.
+    # For demos only; every reply from a draft is marked draft: true.
+    use_draft_prompts: bool = False
+
     intent_confidence_threshold: float = Field(default=0.7, ge=0, le=1)
 
 

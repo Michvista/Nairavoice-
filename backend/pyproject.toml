@@ -29,7 +29,7 @@ build-backend = "setuptools.build_meta"
 include = ["nairavoice*"]
 
 [tool.setuptools.package-data]
-nairavoice = ["prompts/*.yaml", "intent/triggers/*.yaml"]
+nairavoice = ["prompts/*.yaml", "prompts/drafts/*.yaml", "intent/triggers/*.yaml"]
 
 [tool.black]
 line-length = 100

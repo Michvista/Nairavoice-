@@ -18,7 +18,7 @@ from nairavoice.config import Settings, get_settings
 from nairavoice.db import Database
 from nairavoice.demo import seed_demo_user
 from nairavoice.errors import DomainError
-from nairavoice.prompts import say
+from nairavoice.prompts import say, use_drafts
 from nairavoice.speech import build_speech_provider
 
 log = logging.getLogger("nairavoice")
@@ -26,6 +26,7 @@ log = logging.getLogger("nairavoice")
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    use_drafts(settings.use_draft_prompts)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

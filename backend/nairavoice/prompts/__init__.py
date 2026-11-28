@@ -27,15 +27,39 @@ class Speech:
     language: str
     # True when the text came from the English fallback.
     fallback: bool = False
+    # True when the text came from an unreviewed machine draft.
+    draft: bool = False
+
+
+_use_drafts = False
+
+
+def use_drafts(enabled: bool) -> None:
+    """Load the unreviewed drafts in prompts/drafts (NV_USE_DRAFT_PROMPTS)."""
+    global _use_drafts
+    _use_drafts = enabled
 
 
 @lru_cache
-def _load(lang: str) -> dict[str, Any]:
-    path = resources.files("nairavoice.prompts").joinpath(f"{lang}.yaml")
+def _read(relative: str) -> dict[str, Any]:
+    path = resources.files("nairavoice.prompts").joinpath(relative)
     if not path.is_file():
         return {}
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return data.get("prompts") or {}
+
+
+def _reviewed(lang: str) -> dict[str, Any]:
+    return _read(f"{lang}.yaml")
+
+
+def _draft(lang: str) -> dict[str, Any]:
+    return _read(f"drafts/{lang}.yaml") if _use_drafts else {}
+
+
+def _load(lang: str) -> dict[str, Any]:
+    """Reviewed prompts win; drafts fill gaps only when enabled."""
+    return {**_draft(lang), **_reviewed(lang)}
 
 
 def catalogue(lang: str) -> dict[str, str]:
@@ -61,6 +85,7 @@ def is_fixed(lang: str, key: str) -> bool:
 
 def say(lang: str, key: str, **params: Any) -> Speech:
     own = _load(lang).get(key)
+    is_draft = isinstance(own, str) and not isinstance(_reviewed(lang).get(key), str)
     template = own if isinstance(own, str) else _load(FALLBACK_LANGUAGE).get(key)
     if not isinstance(template, str):
         raise KeyError(f"no prompt named {key!r}")
@@ -71,4 +96,5 @@ def say(lang: str, key: str, **params: Any) -> Speech:
         ),
         language=lang if own else FALLBACK_LANGUAGE,
         fallback=not isinstance(own, str),
+        draft=is_draft,
     )
