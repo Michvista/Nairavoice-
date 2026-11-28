@@ -45,6 +45,7 @@ ignore = ["B008", "N818"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.alembic]
 script_location = "%(here)s/migrations"
