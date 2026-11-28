@@ -6,49 +6,84 @@
   import Talk from '$lib/components/Talk.svelte';
   import Icon, { type IconName } from '$lib/icons/Icon.svelte';
   import { session } from '$lib/session.svelte';
-  import { buzz, Recorder } from '$lib/voice';
+  import { BrowserListener, buzz, Recorder } from '$lib/voice';
 
   const { api, assistant, say } = session;
   const recorder = new Recorder();
+  const listener = new BrowserListener();
 
   let recording = $state(false);
+  let starting = false;
   let busy = $state(false);
   let typing = $state(false);
   let typed = $state('');
+  let heard = $state('');
   const mock = $derived(session.health?.speech_provider === 'mock');
   const draft = $derived(session.health?.draft_prompts === true && ['yo', 'ha', 'ig'].includes(session.language));
+
+  /**
+   * How this device hears the user, best first: the server's Nigerian speech
+   * provider, else the browser's own recognition, else typing.
+   */
+  type Hearing = 'server' | 'browser' | 'typing';
+  const hearing = $derived<Hearing>(
+    !mock && Recorder.supported() ? 'server' : BrowserListener.supported() ? 'browser' : 'typing'
+  );
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   $effect(() => {
-    if (!session.caption) say('Hold the button and say what you need.');
+    if (!session.caption) say('Tap the big button and say what you need.');
   });
 
+  const MIC_BLOCKED =
+    'I cannot use the microphone. Allow the microphone for this site in your browser settings, or type instead.';
+
   async function startTalking() {
-    if (mock || !Recorder.supported()) {
-      typing = true;
-      return say('Type what you want to say, then press Send.');
-    }
+    if (recording || starting || busy) return;
+    session.voice.unlock();
     session.voice.stop();
+    heard = '';
+    if (hearing === 'typing') {
+      typing = true;
+      return say('This browser cannot listen. Type what you want to say, then press Send.');
+    }
+    starting = true;
     try {
-      await recorder.start();
+      if (hearing === 'server') {
+        await recorder.start();
+      } else {
+        listener.start(session.language, {
+          interim: (text) => (heard = text),
+          done: (text) => finishBrowser(text),
+          failed: (reason) => browserFailed(reason)
+        });
+      }
       recording = true;
       buzz.listening();
     } catch {
+      recording = false;
       typing = true;
-      say('I need the microphone to hear you. You can type instead.');
+      say(MIC_BLOCKED);
+    } finally {
+      starting = false;
     }
   }
 
   async function stopTalking() {
     if (!recording) return;
+    if (hearing === 'browser') {
+      listener.stop(); // finishBrowser runs when recognition ends
+      return;
+    }
     recording = false;
     const audio = await recorder.stop();
-    if (!audio) return;
+    if (!audio) return say('I did not hear anything. Tap the button and speak.');
     busy = true;
     try {
       const command = await api.voiceCommand(audio, session.language);
+      heard = command.transcript.text;
       await assistant.heard(command.transcript.text, command.result);
     } catch (error) {
       buzz.error();
@@ -57,6 +92,23 @@
     } finally {
       busy = false;
     }
+  }
+
+  async function finishBrowser(text: string) {
+    recording = false;
+    if (!text) return say('I did not hear anything. Tap the button and speak.');
+    heard = text;
+    await run(text);
+  }
+
+  function browserFailed(reason: string) {
+    recording = false;
+    buzz.error();
+    if (reason === 'not-allowed' || reason === 'service-not-allowed') {
+      typing = true;
+      say(MIC_BLOCKED);
+    } else if (reason === 'no-speech') say('I did not hear anything. Tap the button and speak.');
+    else if (reason === 'network') say('Listening needs the internet. You can type instead.');
   }
 
   async function run(text: string) {
@@ -82,8 +134,8 @@
 
   const actions: { icon: IconName; label: string; run: () => void }[] = [
     { icon: 'balance', label: 'Balance', run: () => run("What's my balance") },
-    { icon: 'send', label: 'Send money', run: () => say('Hold the button and say who and how much. For example: send two thousand to Bisi.') },
-    { icon: 'airtime', label: 'Airtime', run: () => say('Hold the button and say how much airtime. For example: buy five hundred airtime.') },
+    { icon: 'send', label: 'Send money', run: () => say('Tap the big button and say who and how much. For example: send two thousand to Bisi.') },
+    { icon: 'airtime', label: 'Airtime', run: () => say('Tap the big button and say how much airtime. For example: buy five hundred airtime.') },
     { icon: 'repeat', label: 'History', run: () => run('Read my last five transactions') }
   ];
 </script>
@@ -118,13 +170,14 @@
 
     {#if mock || draft}
       <p class="rounded-2xl bg-soft px-4 py-3 text-muted">
-        {#if mock}Demo mode: type instead of speaking.{/if}
+        {#if mock && hearing === 'browser'}Demo mode: your browser listens and speaks. Add a YarnGPT key for Nigerian voices.{/if}
+        {#if mock && hearing === 'typing'}Demo mode: this browser cannot listen, so type instead.{/if}
         {#if draft}Replies in this language are unreviewed drafts.{/if}
       </p>
     {/if}
 
     <section class="card flex flex-col items-center gap-4 px-5 py-8">
-      <Talk {recording} {busy} onstart={startTalking} onstop={stopTalking} />
+      <Talk {recording} {busy} {heard} onstart={startTalking} onstop={stopTalking} />
       {#if typing}
         <form class="flex w-full gap-2" onsubmit={sendTyped}>
           <label for="typed" class="sr-only">Type what you want to say</label>

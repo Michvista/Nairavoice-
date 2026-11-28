@@ -12,8 +12,8 @@ export const GUIDES: Record<GuideKey, Guide> = {
     steps: [
       {
         icon: 'mic',
-        title: 'Hold to talk',
-        body: 'Press and hold the big round button, say what you need, then let go. With a keyboard or screen reader, press once to start and once more to stop.',
+        title: 'Tap to talk',
+        body: 'Tap the big round button, say what you need, then tap again. You can also press and hold while you speak and let go when you finish. The first time, allow the microphone.',
         examples: ['Send two thousand to Bisi', "What's my balance?", 'Buy five hundred airtime']
       },
       {

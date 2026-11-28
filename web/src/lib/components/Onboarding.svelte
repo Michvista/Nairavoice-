@@ -62,7 +62,7 @@
 
   async function finish() {
     await session.refreshUser();
-    say('You are ready. Hold the button and say what you need.');
+    say('You are ready. Tap the big button and say what you need.');
   }
 
   async function pinEntered(pin: string) {

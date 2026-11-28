@@ -1,24 +1,39 @@
 <!--
-  The voice orb: one large round hold to talk target. Press and hold with a
-  finger or mouse; with a keyboard or screen reader, Space or Enter starts
-  and a second press stops.
+  The voice orb. Two ways to use it, both always on:
+  * press and hold, speak, let go;
+  * tap once to start, speak, tap again to stop.
+  A short press counts as a tap. Interruptions such as the microphone
+  permission popup never end a recording by themselves.
+  With a keyboard or screen reader, Space or Enter starts and stops.
 -->
 <script lang="ts">
   import Icon from '$lib/icons/Icon.svelte';
 
-  let { recording, busy, onstart, onstop }: { recording: boolean; busy: boolean; onstart: () => void; onstop: () => void } = $props();
-  let pointerHeld = false;
+  let { recording, busy, heard = '', onstart, onstop }: { recording: boolean; busy: boolean; heard?: string; onstart: () => void; onstop: () => void } =
+    $props();
+
+  const HOLD_MS = 450;
+  let pressedAt = 0;
+  let startedByThisPress = false;
 
   function down(event: PointerEvent) {
     event.preventDefault();
-    pointerHeld = true;
-    onstart();
+    pressedAt = performance.now();
+    startedByThisPress = !recording;
+    if (!recording) onstart();
   }
 
   function up() {
-    if (!pointerHeld) return;
-    pointerHeld = false;
-    onstop();
+    if (!pressedAt) return;
+    const held = performance.now() - pressedAt;
+    pressedAt = 0;
+    // A long press that started recording ends it on release. A short press
+    // that started recording keeps listening until the next tap.
+    if (startedByThisPress) {
+      if (held >= HOLD_MS) onstop();
+    } else {
+      onstop();
+    }
   }
 
   function keydown(event: KeyboardEvent) {
@@ -34,12 +49,10 @@
   <button
     type="button"
     class="relative flex size-44 touch-none select-none items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_12px_32px_rgb(61_47_217/0.35)]"
-    aria-label={recording ? 'Listening. Release, or press again, when you finish.' : 'Hold to talk. Let go when you finish.'}
+    aria-label={recording ? 'Listening. Tap again when you finish.' : 'Talk. Tap, or press and hold, then speak.'}
     aria-pressed={recording}
     onpointerdown={down}
     onpointerup={up}
-    onpointercancel={up}
-    onpointerleave={up}
     onkeydown={keydown}
     oncontextmenu={(event) => event.preventDefault()}
   >
@@ -51,6 +64,9 @@
     <Icon name="mic" size={72} class="relative" />
   </button>
   <p class="text-xl font-semibold" aria-hidden="true">
-    {recording ? 'Listening' : busy ? 'Working' : 'Hold to talk'}
+    {recording ? 'Listening, tap to finish' : busy ? 'Working' : 'Tap or hold to talk'}
   </p>
+  {#if heard}
+    <p class="max-w-sm text-center text-lg text-muted" aria-live="polite">Heard: "{heard}"</p>
+  {/if}
 </div>

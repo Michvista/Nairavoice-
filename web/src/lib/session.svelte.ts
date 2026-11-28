@@ -12,6 +12,8 @@ class Session {
   health = $state<Health | null>(null);
   caption = $state('');
   ready = $state(false);
+  /** False until the browser lets the page make sound (after the first tap). */
+  soundOn = $state(false);
   mode = $state<Mode>({ kind: 'idle' });
   /** Count mode for Naira Eye, set when the user asks to count money. */
   countMode = $state(false);
@@ -42,6 +44,7 @@ class Session {
   async start() {
     if (this.started) return;
     this.started = true;
+    this.voice.onUnlock = () => (this.soundOn = true);
     try {
       this.health = await this.api.health();
       this.voice.serverSpeech = this.health.speech_provider !== 'mock';
