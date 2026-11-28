@@ -79,3 +79,27 @@ def test_shipped_model_runs_and_rejects_garbage(client, demo) -> None:
     assert 0.0 <= prediction.confidence <= 1.0
     client.app.state.notes = model
     assert _post(client, demo, b"not an image").status_code == 422
+
+
+def test_health_reports_client_hints(client) -> None:
+    body = client.get("/healthz").json()
+    assert body["speech_provider"] == "mock"
+    assert body["draft_prompts"] is False
+    assert "note_model" in body
+
+
+def test_serves_web_app_with_spa_fallback(settings, tmp_path) -> None:
+    from fastapi.testclient import TestClient
+
+    from nairavoice.main import create_app
+
+    (tmp_path / "index.html").write_text("<html>app</html>")
+    (tmp_path / "favicon.svg").write_text("<svg/>")
+    settings.web_dir = str(tmp_path)
+    with TestClient(create_app(settings)) as web:
+        assert web.get("/").text == "<html>app</html>"
+        assert web.get("/some/client/route").text == "<html>app</html>"
+        assert web.get("/favicon.svg").text == "<svg/>"
+        assert web.get("/../../etc/passwd").text == "<html>app</html>"
+        assert web.get("/v1/unknown").status_code == 404
+        assert web.get("/healthz").json()["status"] == "ok"

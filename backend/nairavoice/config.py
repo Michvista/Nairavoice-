@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     max_pin_attempts: int = 3
     pin_lockout_minutes: int = 10
 
+    # Folder with the built web app (web/build). Served at / when set.
+    web_dir: str | None = None
+
     # Naira Eye on the server, for the web app. The same file the Android app ships.
     note_model_path: str | None = None
     note_confidence_threshold: float = Field(default=0.86, ge=0, le=1)

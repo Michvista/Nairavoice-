@@ -5,9 +5,10 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 
 from nairavoice import __version__
 from nairavoice.api import routes_auth, routes_money, routes_notes, routes_safety, routes_voice
@@ -72,9 +73,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=error.status_code, content=body.model_dump())
 
     @app.get("/healthz", tags=["ops"])
-    def health() -> dict[str, str]:
-        return {"status": "ok", "version": __version__}
+    def health(request: Request) -> dict[str, object]:
+        """Also tells clients how to behave: typed input under the mock provider."""
+        return {
+            "status": "ok",
+            "version": __version__,
+            "speech_provider": settings.speech_provider.value,
+            "note_model": getattr(request.app.state, "notes", None) is not None,
+            "draft_prompts": settings.use_draft_prompts,
+        }
 
     for module in (routes_auth, routes_voice, routes_money, routes_safety, routes_notes):
         app.include_router(module.router)
+    if settings.web_dir:
+        mount_web_app(app, Path(settings.web_dir))
     return app
+
+
+def mount_web_app(app: FastAPI, root: Path) -> None:
+    """Serve the single page web app, with index.html for client side routes."""
+    if not (root / "index.html").is_file():
+        log.warning("web app not found at %s; serving the API only", root)
+        return
+    index = root / "index.html"
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def web(path: str) -> FileResponse:
+        if path.startswith(("v1/", "docs", "openapi.json", "healthz")):
+            raise HTTPException(status_code=404)
+        candidate = (root / path).resolve()
+        if path and candidate.is_file() and candidate.is_relative_to(root.resolve()):
+            return FileResponse(candidate)
+        return FileResponse(index)
