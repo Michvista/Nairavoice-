@@ -130,6 +130,8 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument("--fine_tune_epochs", type=int, default=10)
     parser.add_argument("--batch", type=int, default=32)
+    parser.add_argument("--fine_tune_lr", type=float, default=1e-4)
+    parser.add_argument("--unfreeze", type=int, default=60, help="backbone layers to unfreeze")
     args = parser.parse_args()
 
     labels = load_labels(args.labels)
@@ -150,10 +152,10 @@ def main() -> None:
     # Unfreeze the top of the backbone with a low learning rate.
     base = model.layers[1]
     base.trainable = True
-    for layer in base.layers[:-30]:
+    for layer in base.layers[: -args.unfreeze]:
         layer.trainable = False
     model.compile(
-        optimizer=tf.keras.optimizers.Adam(1e-5),
+        optimizer=tf.keras.optimizers.Adam(args.fine_tune_lr),
         loss="sparse_categorical_crossentropy",
         metrics=["accuracy"],
     )

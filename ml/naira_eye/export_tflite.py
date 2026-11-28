@@ -1,8 +1,13 @@
-"""Convert the trained model to an int8 TFLite file for the app.
+"""Convert the trained model to a TFLite file for the app.
 
-Full integer quantisation with a representative set from the training split
-keeps the model under 5 MB and fast on low end phones. Inputs are uint8 RGB
-(what the camera gives), outputs are uint8 scores, matching NoteClassifier.kt.
+Two options, both read by NoteClassifier.kt:
+
+* float16 (default): weights stored as float16, float input and output.
+  About 2 MB. Keeps the float model's accuracy.
+* int8: full integer quantisation calibrated on training images, uint8 input
+  and output. About 1 MB and faster, but MobileNetV3's hard swish activations
+  lose accuracy badly when quantised (measured: 67% to 47% top 1 on the
+  ADEKCURR scenes), so check evaluate_tflite.py before shipping it.
 
 Usage:
     python ml/naira_eye/export_tflite.py --model ml/naira_eye/runs/v1/model.keras \
@@ -43,6 +48,7 @@ def main() -> None:
     parser.add_argument("--splits", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--samples", type=int, default=300)
+    parser.add_argument("--quantization", choices=["float16", "int8"], default="float16")
     args = parser.parse_args()
 
     model = tf.keras.models.load_model(args.model)
@@ -51,10 +57,13 @@ def main() -> None:
     model.export(str(saved))
     converter = tf.lite.TFLiteConverter.from_saved_model(str(saved))
     converter.optimizations = [tf.lite.Optimize.DEFAULT]
-    converter.representative_dataset = representative(args.splits, args.samples)
-    converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
-    converter.inference_input_type = tf.uint8
-    converter.inference_output_type = tf.uint8
+    if args.quantization == "int8":
+        converter.representative_dataset = representative(args.splits, args.samples)
+        converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
+        converter.inference_input_type = tf.uint8
+        converter.inference_output_type = tf.uint8
+    else:
+        converter.target_spec.supported_types = [tf.float16]
     tflite = converter.convert()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(tflite)

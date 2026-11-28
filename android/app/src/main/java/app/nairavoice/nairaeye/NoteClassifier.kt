@@ -2,6 +2,7 @@ package app.nairavoice.nairaeye
 
 import android.content.Context
 import android.graphics.Bitmap
+import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -10,7 +11,8 @@ import java.nio.MappedByteBuffer
 import java.nio.channels.FileChannel
 
 /**
- * Runs the int8 MobileNetV3 note model fully on the device. No image ever
+ * Runs the MobileNetV3 note model fully on the device, either the float16
+ * export (float input and output) or the int8 export (uint8 input and output). No image ever
  * leaves the phone. The model and labels ship in assets once trained
  * (ml/naira_eye); until then [load] returns null and the screen says so.
  */
@@ -18,9 +20,13 @@ class NoteClassifier private constructor(
     private val interpreter: Interpreter,
     private val labels: List<Denomination>,
 ) : AutoCloseable {
+    private val floatModel = interpreter.getInputTensor(0).dataType() == DataType.FLOAT32
     private val input: ByteBuffer =
-        ByteBuffer.allocateDirect(INPUT_SIZE * INPUT_SIZE * 3).order(ByteOrder.nativeOrder())
-    private val output = Array(1) { ByteArray(labels.size) }
+        ByteBuffer
+            .allocateDirect(INPUT_SIZE * INPUT_SIZE * 3 * if (floatModel) 4 else 1)
+            .order(ByteOrder.nativeOrder())
+    private val byteOutput = Array(1) { ByteArray(labels.size) }
+    private val floatOutput = Array(1) { FloatArray(labels.size) }
     private val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
 
     fun classify(frame: Bitmap): Prediction {
@@ -28,13 +34,20 @@ class NoteClassifier private constructor(
         scaled.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
         input.rewind()
         for (pixel in pixels) {
-            input.put((pixel shr 16 and 0xFF).toByte())
-            input.put((pixel shr 8 and 0xFF).toByte())
-            input.put((pixel and 0xFF).toByte())
+            // MobileNetV3 does its own scaling, so both model types take 0 to 255.
+            for (channel in intArrayOf(pixel shr 16 and 0xFF, pixel shr 8 and 0xFF, pixel and 0xFF)) {
+                if (floatModel) input.putFloat(channel.toFloat()) else input.put(channel.toByte())
+            }
         }
-        interpreter.run(input, output)
-        // Output is uint8 quantised probabilities.
-        val scores = output[0].map { (it.toInt() and 0xFF) / 255f }
+        input.rewind()
+        val scores =
+            if (floatModel) {
+                interpreter.run(input, floatOutput)
+                floatOutput[0].toList()
+            } else {
+                interpreter.run(input, byteOutput)
+                byteOutput[0].map { (it.toInt() and 0xFF) / 255f }
+            }
         val best = scores.indices.maxBy { scores[it] }
         return Prediction(labels[best], scores[best])
     }
