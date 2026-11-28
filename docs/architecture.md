@@ -87,11 +87,15 @@ learned classifier may later sit behind the same interface, but amounts and
 recipients always come from the deterministic extractors, and anything with
 two readings ("one fifty") is asked, never guessed.
 
-**Speech is configuration.** `NV_SPEECH_PROVIDER` picks mock, Spitch or
-9jaLingo. The mock treats audio bytes as text, which gives judges and CI the
-whole flow with no key. The real adapters report themselves unavailable until
-their request shapes are checked against the providers' documentation in week
-1, rather than guessing at an API.
+**Speech is configuration.** `NV_SPEECH_PROVIDER` picks `mock` or `yarngpt`.
+The mock treats audio bytes as text, which gives judges and CI the whole flow
+with no key. The YarnGPT adapter follows its published API: speech to text is
+an uploaded job that the backend polls, and text to speech uses the streaming
+route that returns audio directly. Every YarnGPT failure (bad key, no credit,
+rate limit, outage) becomes "no network" for the user, and the app falls back
+to its menu and on device speech. Provider calls run off the event loop so a
+slow transcription never blocks other requests. Spitch and 9jaLingo remain
+placeholders that report themselves unavailable rather than guess at an API.
 
 **Every reply speaks, every error says what next.** Responses carry
 `speech: {key, text, language, fallback}`. Errors map to a prompt (wrong PIN,

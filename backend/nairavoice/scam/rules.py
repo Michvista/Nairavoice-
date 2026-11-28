@@ -64,6 +64,17 @@ _REQUEST_WORDS = (
     "drop",
 )
 # Real banks say these next to an OTP; remove them before looking for requests.
+# A message that warns about secrets is a bank safety notice, not a request.
+_SAFETY_NOTICE = (
+    "never disclose",
+    "beware",
+    "disregard",
+    "never ask",
+    "will never",
+    "be careful",
+    "fraudsters",
+)
+
 _SAFE_DISCLAIMERS = (
     "do not share",
     "dont share",
@@ -94,19 +105,19 @@ _PRESSURE = (
     "locked",
     "reactivate",
 )
+# Promises of winnings. Weak words such as "bonus" and "reward" are left out
+# on purpose: every network sends recharge bonus offers, and flagging them
+# trains users to ignore warnings.
 _PRIZE = (
     "won",
     "winner",
+    "lucky winner",
     "prize",
     "lottery",
-    "promo",
-    "refund",
-    "reward",
     "cash gift",
+    "refund",
     "you have been selected",
-    "grant",
-    "bonus",
-    "claim",
+    "you have been chosen",
 )
 _BANK_CLAIMS = (
     "bank",
@@ -123,11 +134,31 @@ _BANK_CLAIMS = (
     "customer care",
     "cbn",
 )
+# Phrases a bank uses when it speaks to a customer. A friend texting their own
+# account details mentions a bank too, so a bank name alone is not enough.
+_BANK_VOICE = (
+    "dear customer",
+    "dear valued customer",
+    "valued customer",
+    "your account",
+    "your acct",
+    "customer care",
+    "customer service",
+    "your bvn",
+    "your card",
+    "account has been",
+    "account will be",
+    "we have",
+    "our records",
+)
+_EMAIL = re.compile(r"\S+@\S+\.\S+")
 _LINK = re.compile(
     r"(https?://|www\.|\b[a-z0-9-]+\.(?:com|ng|net|org|xyz|info|link|top|online|site)\b"
     r"|bit\.ly|tinyurl|wa\.me)",
     re.IGNORECASE,
 )
+# USSD codes such as *885*PIN# name a PIN placeholder; they do not ask for one.
+_USSD = re.compile(r"\*[0-9a-z*]+#", re.IGNORECASE)
 _PHONE_SENDER = re.compile(r"^\+?(?:234|0)[789][01]\d{8}$")
 
 
@@ -152,22 +183,24 @@ def _first_secret(text: str) -> str | None:
 
 def check_message(text: str, sender: str | None = None) -> ScamVerdict:
     """Check one SMS or chat message and explain any warning signs."""
-    has_link = bool(_LINK.search(text))
-    norm = normalise(text)
+    has_link = bool(_LINK.search(_EMAIL.sub(" ", text)))
+    norm = normalise(_USSD.sub(" ", text))
     cleaned = norm
     for disclaimer in _SAFE_DISCLAIMERS:
         cleaned = cleaned.replace(disclaimer, " ")
 
     reasons: list[ScamReason] = []
     secret = _first_secret(norm)
-    if secret and _contains(cleaned, _REQUEST_WORDS):
+    is_notice = _contains(norm, _SAFETY_NOTICE) is not None
+    if secret and not is_notice and _contains(cleaned, _REQUEST_WORDS):
         reasons.append(ScamReason("asks_for_secret", secret))
     if has_link and _contains(norm, _PRESSURE):
         reasons.append(ScamReason("link_with_pressure"))
     if _contains(norm, _PRIZE):
         reasons.append(ScamReason("prize_or_refund"))
     sender_clean = (sender or "").replace(" ", "")
-    if _PHONE_SENDER.match(sender_clean) and _contains(norm, _BANK_CLAIMS):
+    speaks_as_bank = _contains(norm, _BANK_CLAIMS) and _contains(norm, _BANK_VOICE)
+    if _PHONE_SENDER.match(sender_clean) and speaks_as_bank:
         reasons.append(ScamReason("bank_from_phone_number"))
 
     codes = {r.code for r in reasons}

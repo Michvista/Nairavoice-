@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class SpeechProviderName(StrEnum):
     MOCK = "mock"
+    YARNGPT = "yarngpt"
     SPITCH = "spitch"
     NAIJALINGO = "naijalingo"
 
@@ -30,6 +31,9 @@ class Settings(BaseSettings):
     speech_provider: SpeechProviderName = SpeechProviderName.MOCK
     speech_api_key: str | None = None
     speech_api_base_url: str | None = None
+    # Voice per language code, as JSON: NV_SPEECH_VOICES='{"yo": "idera", "en": "umar"}'.
+    # Omitted languages use the provider's default voice.
+    speech_voices: dict[str, str] = Field(default_factory=dict)
 
     bank_adapter: BankAdapterName = BankAdapterName.SANDBOX
     seed_sandbox: bool = True

@@ -34,8 +34,24 @@ testers. Target: 97% or more on the test set, wrong denomination under 1%.
 Result: not yet measured (photo collection starts week 1).
 
 **Scam Guard.** 200 scam against 200 real messages. Target: recall 90% or
-more, false alarms under 5%. Result: not yet measured. Unit tests cover each
-rule and real alert formats that must stay low risk.
+more, false alarms under 5%.
+
+False alarms, measured 28 Nov 2026 on the ExAIS SMS corpus (Federal
+University of Agriculture, Abeokuta: real messages from 20 consenting
+participants, collected 2014 to 2016). Only messages labelled ham were used;
+the corpus labels adverts as spam, so it cannot measure scam recall. Rules
+were tuned on users 1 to 10 and then checked on users 11 to 20:
+
+* First check on users 11 to 20, before they were looked at: 18 warnings on
+  1,253 real messages, **1.4%**. This is the clean held out figure.
+* After fixing the cause seen there (friends texting their own account
+  numbers), users 11 to 20: 3 of 1,253, 0.2%. Users 1 to 10: 2 of 775, 0.3%.
+  These are no longer held out. Two of the remaining warnings are real
+  "you have won" scams that the corpus labels as ham.
+
+Recall: not yet measured. It needs a labelled set of real scam messages.
+The corpus is not in this repository: it has no stated licence and contains
+participants' phone numbers.
 
 **Latency.** Button release to first audio, on 4G and 3G. Target: under 2.5
 seconds on 4G. Result: not yet measured. `POST /v1/voice/command` logs the
@@ -57,3 +73,14 @@ under 300 ms per frame.
   and the PIN pad; lint; ktlint; instrumented accessibility tests where a
   missing label or an exposed PIN digit fails the build.
 * Auditor tests against a fixture screen with planted problems.
+
+## Alert parser on real alerts
+
+Measured 28 Nov 2026 on the 248 bank alerts (GTBank, First Bank, Zenith) in
+the same corpus: 244 parsed, 98.4%. The four not parsed are two account
+opening notices, which are correctly not treated as alerts, and two that
+were fixed afterwards (a kobo only amount written `NGN.45`). Before this check
+the parser, written from the format in the build doc, failed on all three
+real layouts. Each real layout now has a unit test with made up digits and
+names. Access Bank, UBA and the fintech layouts have not yet been checked
+against real alerts.

@@ -3,6 +3,7 @@ import time
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 
 from nairavoice.api.deps import BankDep, SessionDep, SettingsDep, SpeechDep, UserDep
@@ -109,7 +110,10 @@ async def transcribe(
 ) -> TranscriptOut:
     data = await audio.read(MAX_AUDIO_BYTES + 1)
     lang = language or user.language
-    result = speech.transcribe(data[:MAX_AUDIO_BYTES], lang, audio.content_type or "")
+    # Providers block while they poll, so they run off the event loop.
+    result = await run_in_threadpool(
+        speech.transcribe, data[:MAX_AUDIO_BYTES], lang, audio.content_type or ""
+    )
     return TranscriptOut(**result.__dict__)
 
 
@@ -143,7 +147,9 @@ async def voice_command(
     lang = language or user.language
     started = time.perf_counter()
     data = await audio.read(MAX_AUDIO_BYTES + 1)
-    transcript = speech.transcribe(data[:MAX_AUDIO_BYTES], lang, audio.content_type or "")
+    transcript = await run_in_threadpool(
+        speech.transcribe, data[:MAX_AUDIO_BYTES], lang, audio.content_type or ""
+    )
     heard = time.perf_counter()
     result = interpret(session, bank, settings, user, transcript.text, lang)
     done = time.perf_counter()

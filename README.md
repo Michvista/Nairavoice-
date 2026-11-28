@@ -27,7 +27,9 @@ adapter so a real bank can plug in at pilot stage.
 ## Quick start
 
 You need Docker. No API key is needed: the mock speech provider treats uploaded
-audio as text, so the whole flow can be driven from the browser.
+audio as text, so the whole flow can be driven from the browser. For real
+speech in Nigerian languages, put a YarnGPT key in `backend/.env` (see
+`backend/.env.example`).
 
 ```sh
 git clone https://github.com/Michvista/Nairavoice-.git nairavoice
@@ -132,7 +134,9 @@ and [docs/evaluation.md](docs/evaluation.md):
 * Yoruba, Hausa and Igbo prompts and phrase sets written by native speakers.
   Until then those languages fall back to English prompts and are not claimed.
 * Naira note photos and the trained model (`ml/naira_eye`).
-* Speech provider adapters, wired once trial keys are issued in week 1.
+* A live test of the YarnGPT adapter with a real key. It is built and tested
+  against the published API; set `NV_SPEECH_PROVIDER=yarngpt` and
+  `NV_SPEECH_API_KEY` on the server to use it.
 * Every number in the evaluation table, measured with blind and low vision
   testers.
 
