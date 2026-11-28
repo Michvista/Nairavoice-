@@ -1,96 +1,43 @@
 <script lang="ts">
-  import { Api, ApiError, OfflineError, type User } from '$lib/api';
-  import { Assistant, type Mode, type Panel } from '$lib/assistant';
-  import NairaEye from '$lib/components/NairaEye.svelte';
-  import Onboarding from '$lib/components/Onboarding.svelte';
+  import { goto } from '$app/navigation';
+  import { ApiError, OfflineError } from '$lib/api';
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import PinPad from '$lib/components/PinPad.svelte';
-  import ScamCheck from '$lib/components/ScamCheck.svelte';
   import Talk from '$lib/components/Talk.svelte';
   import Icon, { type IconName } from '$lib/icons/Icon.svelte';
-  import { read, write } from '$lib/storage';
-  import { buzz, Recorder, Voice } from '$lib/voice';
-  import { onMount } from 'svelte';
+  import { session } from '$lib/session.svelte';
+  import { buzz, Recorder } from '$lib/voice';
 
-  const api = new Api();
-  const voice = new Voice(api);
+  const { api, assistant, say } = session;
   const recorder = new Recorder();
 
-  let user = $state<User | null>(null);
-  let ready = $state(false);
-  let caption = $state('');
-  let mode = $state<Mode>({ kind: 'idle' });
-  let panel = $state<Panel>('none');
   let recording = $state(false);
   let busy = $state(false);
   let typing = $state(false);
   let typed = $state('');
-  let mockSpeech = $state(true);
-  let draftSpeech = $state(false);
-  let palette = $state(read('nv_palette') ?? 'yellow');
+  const mock = $derived(session.health?.speech_provider === 'mock');
+  const draft = $derived(session.health?.draft_prompts === true && ['yo', 'ha', 'ig'].includes(session.language));
 
-  const language = () => user?.language ?? 'en';
-
-  function say(text: string) {
-    caption = text;
-    voice.speak(text, language());
-  }
-
-  const assistant = new Assistant(
-    api,
-    {
-      say,
-      buzz: (kind) => (kind === 'success' ? buzz.success() : buzz.error()),
-      open: (next) => (panel = next)
-    },
-    () => (mode = assistant.mode)
-  );
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   $effect(() => {
-    document.documentElement.dataset.palette = palette;
-    write('nv_palette', palette);
+    if (!session.caption) say('Hold the button and say what you need.');
   });
-
-  onMount(async () => {
-    try {
-      const health = await api.health();
-      mockSpeech = health.speech_provider === 'mock';
-      voice.serverSpeech = !mockSpeech;
-      draftSpeech = health.draft_prompts === true;
-    } catch {
-      /* the page still works; speech falls back to the browser */
-    }
-    if (api.token) {
-      try {
-        user = await api.me();
-      } catch {
-        api.token = null;
-      }
-    }
-    ready = true;
-    if (user?.pin_set) {
-      say('Hold the button and say what you need.');
-      assistant.checkHelperRequests();
-    }
-  });
-
-  async function signedIn() {
-    user = await api.me();
-    say('You are ready. Hold the button and say what you need.');
-  }
 
   async function startTalking() {
-    if (mockSpeech || !Recorder.supported()) {
+    if (mock || !Recorder.supported()) {
       typing = true;
       return say('Type what you want to say, then press Send.');
     }
-    voice.stop();
+    session.voice.stop();
     try {
       await recorder.start();
       recording = true;
       buzz.listening();
     } catch {
-      say('I need the microphone to hear you. You can type instead.');
       typing = true;
+      say('I need the microphone to hear you. You can type instead.');
     }
   }
 
@@ -101,7 +48,7 @@
     if (!audio) return;
     busy = true;
     try {
-      const command = await api.voiceCommand(audio, language());
+      const command = await api.voiceCommand(audio, session.language);
       await assistant.heard(command.transcript.text, command.result);
     } catch (error) {
       buzz.error();
@@ -112,135 +59,116 @@
     }
   }
 
+  async function run(text: string) {
+    busy = true;
+    await assistant.typed(text, session.language);
+    busy = false;
+  }
+
   async function sendTyped(event: SubmitEvent) {
     event.preventDefault();
-    if (!typed.trim()) return;
-    busy = true;
-    const text = typed;
+    const text = typed.trim();
+    if (!text) return;
     typed = '';
-    await assistant.typed(text, language());
-    busy = false;
-  }
-
-  async function quick(text: string) {
-    busy = true;
-    await assistant.typed(text, 'en');
-    busy = false;
-  }
-
-  async function signOut() {
-    await api.logout();
-    user = null;
-    caption = '';
+    await run(text);
   }
 
   function onkeydown(event: KeyboardEvent) {
-    if (panel !== 'none' || mode.kind === 'enter_pin' || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+    if (session.mode.kind === 'enter_pin' || event.target instanceof HTMLInputElement) return;
     if (event.key === 'r') assistant.repeat();
-    else if (event.key === 'e') panel = 'naira_eye';
+    else if (event.key === 'e') goto('/eye');
     else if (event.key === 'Escape') assistant.cancel();
   }
 
-  const tiles: { icon: IconName; label: string; run: () => void }[] = [
-    { icon: 'balance', label: 'Balance', run: () => quick("What's my balance") },
+  const actions: { icon: IconName; label: string; run: () => void }[] = [
+    { icon: 'balance', label: 'Balance', run: () => run("What's my balance") },
     { icon: 'send', label: 'Send money', run: () => say('Hold the button and say who and how much. For example: send two thousand to Bisi.') },
-    { icon: 'eye', label: 'Naira Eye', run: () => (panel = 'naira_eye') },
     { icon: 'airtime', label: 'Airtime', run: () => say('Hold the button and say how much airtime. For example: buy five hundred airtime.') },
-    { icon: 'shield', label: 'Scam Guard', run: () => (panel = 'scam') },
-    { icon: 'repeat', label: 'Repeat', run: () => assistant.repeat() }
+    { icon: 'repeat', label: 'History', run: () => run('Read my last five transactions') }
   ];
 </script>
 
 <svelte:window {onkeydown} />
 
-<div class="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-4 pb-6 pt-4">
-  <header class="flex items-center justify-between gap-3">
-    <h1 class="flex items-center gap-2 text-3xl font-bold">
-      <Icon name="logo" size={40} /> NairaVoice
-    </h1>
-    <div class="flex gap-2">
-      <button
-        type="button"
-        class="flex size-14 items-center justify-center rounded-2xl border-[3px] border-ink"
-        aria-label={palette === 'yellow' ? 'Switch to white on black' : 'Switch to yellow on black'}
-        onclick={() => (palette = palette === 'yellow' ? 'white' : 'yellow')}
-      >
-        <Icon name="contrast" size={30} />
-      </button>
-      {#if user}
-        <button type="button" class="min-h-14 whitespace-nowrap rounded-2xl border-[3px] border-ink px-4 text-xl font-bold" onclick={signOut}>Sign out</button>
-      {/if}
-    </div>
-  </header>
+{#if session.mode.kind === 'enter_pin'}
+  <div class="mx-auto max-w-xl px-5 pt-8">
+    <p class="card mb-6 p-5 text-lg font-medium leading-relaxed">{session.caption}</p>
+    <PinPad title="Enter your PIN" hint="Your PIN is never spoken or shown." oncomplete={(pin) => assistant.pin(pin)} oncancel={() => assistant.cancel()} />
+  </div>
+{:else}
+  <PageHeader title={greeting} subtitle="What would you like to do?" />
 
-  {#if mockSpeech || draftSpeech}
-    <p class="rounded-2xl border-2 border-muted px-4 py-2 text-lg text-muted">
-      {#if mockSpeech}Demo mode: type instead of speaking. Spoken replies use your browser's voice.{/if}
-      {#if draftSpeech}Yoruba, Hausa and Igbo replies are unreviewed drafts.{/if}
-    </p>
-  {/if}
+  <div class="relative z-10 mx-auto -mt-10 flex max-w-xl flex-col gap-5 px-5">
+    <section class="card relative p-5" aria-label="NairaVoice said">
+      <p class="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-primary">
+        <Icon name="speaker" size={18} /> NairaVoice
+      </p>
+      <p class="text-xl font-medium leading-relaxed">{session.caption}</p>
+      <div class="mt-3 flex gap-2">
+        <button type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-soft px-4 font-semibold text-primary" onclick={() => assistant.repeat()}>
+          <Icon name="repeat" size={20} /> Repeat
+        </button>
+        {#if session.mode.kind !== 'idle'}
+          <button type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-soft px-4 font-semibold text-primary" onclick={() => assistant.cancel()}>
+            <Icon name="close" size={20} /> Cancel
+          </button>
+        {/if}
+      </div>
+    </section>
 
-  <p class="min-h-28 text-3xl font-bold leading-snug" aria-live="polite" aria-atomic="true">
-    <span class="sr-only">NairaVoice said: </span>{caption}
-  </p>
-
-  {#if !ready}
-    <p class="text-2xl">Loading</p>
-  {:else if !user || !user.pin_set}
-    <Onboarding {api} {say} ondone={signedIn} />
-  {:else if mode.kind === 'enter_pin'}
-    <div class="flex-1">
-      <PinPad title="Enter your PIN" oncomplete={(pin) => assistant.pin(pin)} oncancel={() => assistant.cancel()} />
-    </div>
-  {:else if panel === 'naira_eye' || panel === 'count'}
-    <div class="flex-1">
-      <NairaEye {api} {say} count={panel === 'count'} onclose={() => (panel = 'none')} />
-    </div>
-  {:else if panel === 'scam'}
-    <div class="flex-1">
-      <ScamCheck {api} {say} onclose={() => (panel = 'none')} />
-    </div>
-  {:else}
-    {#if typing}
-      <form class="flex gap-3" onsubmit={sendTyped}>
-        <label for="typed" class="sr-only">Type what you want to say</label>
-        <input
-          id="typed"
-          bind:value={typed}
-          autocomplete="off"
-          placeholder="Send two thousand to Bisi"
-          class="min-h-16 min-w-0 flex-1 rounded-2xl border-4 border-ink bg-paper px-4 text-2xl placeholder:text-muted"
-        />
-        <button type="submit" class="min-h-16 rounded-2xl bg-ink px-5 text-2xl font-bold text-paper" disabled={busy}>Send</button>
-      </form>
+    {#if mock || draft}
+      <p class="rounded-2xl bg-soft px-4 py-3 text-muted">
+        {#if mock}Demo mode: type instead of speaking.{/if}
+        {#if draft}Replies in this language are unreviewed drafts.{/if}
+      </p>
     {/if}
 
-    <Talk {recording} {busy} onstart={startTalking} onstop={stopTalking} />
-
-    <nav aria-label="Quick actions" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {#each tiles as tile}
-        <button
-          type="button"
-          class="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-4 border-ink text-2xl font-bold active:bg-ink active:text-paper"
-          onclick={tile.run}
-        >
-          <Icon name={tile.icon} size={48} />
-          {tile.label}
-        </button>
-      {/each}
-    </nav>
-
-    <div class="flex flex-wrap gap-3">
-      {#if !typing}
-        <button type="button" class="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-ink px-4 text-xl font-bold" onclick={() => (typing = true)}>
-          <Icon name="keyboard" size={28} /> Type instead
+    <section class="card flex flex-col items-center gap-4 px-5 py-8">
+      <Talk {recording} {busy} onstart={startTalking} onstop={stopTalking} />
+      {#if typing}
+        <form class="flex w-full gap-2" onsubmit={sendTyped}>
+          <label for="typed" class="sr-only">Type what you want to say</label>
+          <input
+            id="typed"
+            bind:value={typed}
+            autocomplete="off"
+            placeholder="Send two thousand to Bisi"
+            class="min-h-14 min-w-0 flex-1 rounded-full border-2 border-line bg-page px-5 text-lg placeholder:text-muted focus:border-primary"
+          />
+          <button type="submit" disabled={busy} class="min-h-14 rounded-full bg-primary px-6 text-lg font-semibold text-on-primary">Send</button>
+        </form>
+      {:else}
+        <button type="button" class="flex min-h-11 items-center gap-2 font-semibold text-primary" onclick={() => (typing = true)}>
+          <Icon name="keyboard" size={22} /> Type instead
         </button>
       {/if}
-      {#if mode.kind !== 'idle'}
-        <button type="button" class="flex min-h-14 items-center gap-2 rounded-2xl border-[3px] border-ink px-4 text-xl font-bold" onclick={() => assistant.cancel()}>
-          <Icon name="close" size={28} /> Cancel
-        </button>
-      {/if}
-    </div>
-  {/if}
-</div>
+    </section>
+
+    <section aria-labelledby="actions-title">
+      <h2 id="actions-title" class="mb-3 text-lg font-semibold">Quick actions</h2>
+      <div class="grid grid-cols-4 gap-3">
+        {#each actions as action}
+          <button type="button" class="flex flex-col items-center gap-2 text-sm font-semibold" onclick={action.run}>
+            <span class="flex size-16 items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_rgb(61_47_217/0.25)]">
+              <Icon name={action.icon} size={30} />
+            </span>
+            {action.label}
+          </button>
+        {/each}
+      </div>
+    </section>
+
+    <section class="grid grid-cols-2 gap-3">
+      <a href="/eye" class="card flex flex-col gap-3 p-4">
+        <span class="flex size-12 items-center justify-center rounded-full bg-soft text-primary"><Icon name="eye" size={28} /></span>
+        <span class="text-lg font-semibold leading-tight">Naira Eye</span>
+        <span class="text-sm text-muted">Point the camera at a note</span>
+      </a>
+      <a href="/scam" class="card flex flex-col gap-3 p-4">
+        <span class="flex size-12 items-center justify-center rounded-full bg-soft text-primary"><Icon name="shield" size={28} /></span>
+        <span class="text-lg font-semibold leading-tight">Scam Guard</span>
+        <span class="text-sm text-muted">Check a message before you reply</span>
+      </a>
+    </section>
+  </div>
+{/if}

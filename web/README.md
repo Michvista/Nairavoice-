@@ -5,8 +5,15 @@ who cannot install the APK: hold to talk (or type), tactile PIN pad, Naira
 Eye through the camera, Scam Guard, balance, airtime and helper approvals.
 
 Built with SvelteKit (single page, static adapter) and Tailwind. Icons are
-drawn for this app in `src/lib/icons/Icon.svelte`. The font is Atkinson
-Hyperlegible, designed by the Braille Institute for low vision readers.
+drawn for this app in `src/lib/icons/Icon.svelte`; the header skyline and
+the welcome illustration are drawn for it too. The standard look is indigo
+on soft lavender with white cards, set in Poppins, and every text colour
+pair passes WCAG AA (body text 16:1 or more). Settings offers yellow on
+black and white on black high contrast looks, three text sizes, speaking
+speed and vibration.
+
+Pages: Home (voice orb, quick actions), Naira Eye, Scam Guard and Settings,
+which also lists every feature with an example of what to say.
 
 ```sh
 npm install

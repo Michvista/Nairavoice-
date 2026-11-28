@@ -46,7 +46,7 @@
         const vote = voter.offer(result);
         if (vote.kind === 'note') {
           const naira = Number(vote.label.slice(1));
-          navigator.vibrate?.(PATTERNS[vote.label] ?? 60);
+          buzz.pattern(PATTERNS[vote.label] ?? [60]);
           if (count) {
             total += naira;
             say(capitalise(`${nairaToWords(naira)} naira. Total ${nairaToWords(total)} naira.`));
@@ -95,21 +95,21 @@
 
 <svelte:window {onkeydown} />
 
-<section class="flex h-full flex-col gap-4" aria-label="Naira Eye camera">
-  <div class="relative flex-1 overflow-hidden rounded-3xl border-4 border-ink">
+<section class="flex flex-col gap-4" aria-label="Naira Eye camera">
+  <div class="relative aspect-[3/4] overflow-hidden rounded-[2rem] bg-ink shadow-[var(--shadow-card)]">
     <!-- svelte-ignore a11y_media_has_caption -->
     <video bind:this={video} playsinline muted class="size-full object-cover" aria-hidden="true"></video>
-    <div class="pointer-events-none absolute inset-6 rounded-2xl border-4 border-dashed border-ink/70"></div>
+    <div class="pointer-events-none absolute inset-8 rounded-3xl border-4 border-on-primary/80"></div>
+    <p class="absolute inset-x-0 bottom-5 text-center text-sm font-semibold text-on-primary/90">Hold the note flat inside the frame</p>
   </div>
-  <p class="text-4xl font-bold" role="status" aria-live="polite">
-    {#if count}Total {formatNaira(total * 100)}{:else}{status}{/if}
-  </p>
-  <button
-    type="button"
-    class="flex min-h-20 items-center justify-center gap-3 rounded-2xl border-4 border-ink text-3xl font-bold active:bg-ink active:text-paper"
-    onclick={onclose}
-  >
-    <Icon name="back" size={36} />
-    Done
+  <div class="card flex items-center justify-between gap-4 p-5" role="status" aria-live="polite">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-primary">{count ? 'Total counted' : 'Note'}</p>
+      <p class="text-3xl font-bold">{count ? formatNaira(total * 100) : status}</p>
+    </div>
+    <span class="flex size-14 items-center justify-center rounded-full bg-soft text-primary"><Icon name="naira" size={30} /></span>
+  </div>
+  <button type="button" class="flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-on-primary" onclick={onclose}>
+    <Icon name="check" size={24} /> Done
   </button>
 </section>

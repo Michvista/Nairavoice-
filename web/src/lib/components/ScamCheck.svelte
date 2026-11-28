@@ -4,13 +4,13 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { buzz } from '$lib/voice';
 
-  let { api, say, onclose }: { api: Api; say: (text: string) => void; onclose: () => void } = $props();
+  let { api, say }: { api: Api; say: (text: string) => void } = $props();
   let text = $state('');
   let risk = $state<string | null>(null);
   let verdict = $state('');
 
   $effect(() => {
-    say('Paste the message, then press Check.');
+    say('Paste the message, then press Check message.');
   });
 
   async function check(event: SubmitEvent) {
@@ -27,28 +27,32 @@
   }
 </script>
 
-<form class="flex h-full flex-col gap-4" onsubmit={check}>
-  <label for="message" class="flex items-center gap-3 text-3xl font-bold">
-    <Icon name="shield" size={40} /> Is this message real?
-  </label>
-  <textarea
-    id="message"
-    bind:value={text}
-    required
-    rows="6"
-    class="flex-1 rounded-2xl border-4 border-ink bg-paper p-4 text-2xl"
-    placeholder="Paste the SMS or WhatsApp message here"
-  ></textarea>
-  {#if verdict}
-    <p
-      class="rounded-2xl border-4 p-4 text-2xl font-bold {risk === 'low' ? 'border-ink' : 'border-danger text-danger'}"
-      role="alert"
-    >
-      {verdict}
-    </p>
-  {/if}
-  <div class="grid grid-cols-2 gap-3">
-    <button type="button" class="min-h-20 rounded-2xl border-4 border-ink text-3xl font-bold" onclick={onclose}>Back</button>
-    <button type="submit" class="min-h-20 rounded-2xl bg-ink text-3xl font-bold text-paper">Check</button>
+<form class="flex flex-col gap-4" onsubmit={check}>
+  <div class="card flex flex-col gap-3 p-5">
+    <label for="message" class="text-lg font-semibold">Paste the message</label>
+    <textarea
+      id="message"
+      bind:value={text}
+      required
+      rows="6"
+      class="rounded-2xl border-2 border-line bg-page p-4 text-lg placeholder:text-muted focus:border-primary"
+      placeholder="Paste an SMS or WhatsApp message here"
+    ></textarea>
+    <button type="submit" class="flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-on-primary">
+      <Icon name="shield" size={24} /> Check message
+    </button>
   </div>
+  {#if verdict}
+    <div class="card flex gap-4 p-5 {risk === 'low' ? '' : 'ring-4 ring-danger'}" role="alert">
+      <span class="flex size-12 shrink-0 items-center justify-center rounded-full {risk === 'low' ? 'bg-soft text-success' : 'bg-danger text-on-primary'}">
+        <Icon name={risk === 'low' ? 'check' : 'shield'} size={26} />
+      </span>
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wide {risk === 'low' ? 'text-success' : 'text-danger'}">
+          {risk === 'low' ? 'No warning signs' : risk === 'high' ? 'High risk' : 'Be careful'}
+        </p>
+        <p class="text-lg font-medium leading-relaxed">{verdict}</p>
+      </div>
+    </div>
+  {/if}
 </form>

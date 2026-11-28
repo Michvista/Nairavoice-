@@ -1,35 +1,129 @@
 @import 'tailwindcss';
 
 /*
- * Two high contrast palettes from the build doc: yellow on black (default)
- * and white on black. Both are above 15:1. Sizes use rem so the browser's
- * text size setting is respected.
+ * Standard look: indigo brand on soft lavender with white cards. Every text
+ * pair is checked against WCAG AA: ink on card 17.8:1, muted on page 6.0:1,
+ * white on primary 8.1:1. Settings offers two high contrast looks for low
+ * vision users. All sizes are rem, so text size and browser zoom scale it.
  */
 @theme {
-  --color-ink: #ffd400;
-  --color-paper: #000000;
-  --color-muted: #b39500;
-  --color-danger: #ff6b5a;
-  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --color-page: #f3f2ff;
+  --color-card: #ffffff;
+  --color-ink: #14123a;
+  --color-muted: #5a5785;
+  --color-line: #dcd9f5;
+  --color-primary: #3d2fd9;
+  --color-deep: #2a1fa8;
+  --color-soft: #e7e4ff;
+  --color-on-primary: #ffffff;
+  --color-danger: #b3261e;
+  --color-success: #0f6e44;
+  --font-sans: 'Poppins', system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(20 18 58 / 0.06), 0 8px 24px rgb(61 47 217 / 0.08);
 }
 
-:root[data-palette='white'] {
+/* High contrast: yellow on black (build doc palette). */
+:root[data-appearance='yellow'] {
+  --color-page: #000000;
+  --color-card: #000000;
+  --color-ink: #ffd400;
+  --color-muted: #ffd400;
+  --color-line: #ffd400;
+  --color-primary: #ffd400;
+  --color-deep: #000000;
+  --color-soft: #000000;
+  --color-on-primary: #000000;
+  --color-danger: #ff6b5a;
+  --color-success: #ffd400;
+  --shadow-card: none;
+}
+
+/* High contrast: white on black. */
+:root[data-appearance='white'] {
+  --color-page: #000000;
+  --color-card: #000000;
   --color-ink: #ffffff;
-  --color-muted: #bdbdbd;
+  --color-muted: #ffffff;
+  --color-line: #ffffff;
+  --color-primary: #ffffff;
+  --color-deep: #000000;
+  --color-soft: #000000;
+  --color-on-primary: #000000;
+  --color-danger: #ff6b5a;
+  --color-success: #ffffff;
+  --shadow-card: none;
+}
+
+:root[data-appearance='yellow'] .card,
+:root[data-appearance='white'] .card {
+  border: 3px solid var(--color-line);
+}
+
+:root[data-text='large'] {
+  font-size: 112.5%;
+}
+:root[data-text='larger'] {
+  font-size: 131.25%;
 }
 
 html,
 body {
-  background: var(--color-paper);
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The indigo header band. High contrast looks get a plain black band. */
+.band {
+  background: linear-gradient(to bottom, #2a1fa8, #3d2fd9);
+  color: #ffffff;
+}
+.band-logo {
+  background: #ffffff;
+  color: #3d2fd9;
+}
+:root[data-appearance='yellow'] .band,
+:root[data-appearance='white'] .band {
+  background: var(--color-page);
+  color: var(--color-ink);
+  border-bottom: 3px solid var(--color-line);
+}
+:root[data-appearance='yellow'] .band-logo,
+:root[data-appearance='white'] .band-logo {
+  background: var(--color-ink);
+  color: var(--color-page);
+}
+:root[data-appearance='yellow'] .skyline,
+:root[data-appearance='white'] .skyline {
+  display: none;
+}
+
+.card {
+  background: var(--color-card);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
 /* Focus must always be obvious for keyboard and switch users. */
 :focus-visible {
-  outline: 4px solid var(--color-ink);
-  outline-offset: 4px;
+  outline: 4px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@keyframes ring {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.listening-ring {
+  animation: ring 1.4s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

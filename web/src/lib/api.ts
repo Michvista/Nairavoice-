@@ -139,6 +139,9 @@ export class Api {
     this.call<Payment>('POST', `/v1/transfers/${id}/confirm`, { pin, second_confirmation });
   cancel = (id: string) => this.call<Payment>('POST', `/v1/transfers/${id}/cancel`);
   pending = () => this.call<Payment[]>('GET', '/v1/transfers/pending');
+  helpers = () =>
+    this.call<{ id: string; name: string; phone: string; daily_limit_kobo: number; scopes: string[] }[]>('GET', '/v1/helpers');
+  removeHelper = (id: string) => this.call<{ speech: Speech | null }>('DELETE', `/v1/helpers/${id}`);
   checkMessage = (text: string) => this.call<{ risk: string; speech: Speech }>('POST', '/v1/messages/check', { text });
 
   identifyNote(frame: Blob) {

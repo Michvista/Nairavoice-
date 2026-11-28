@@ -23,7 +23,19 @@
     | 'check'
     | 'keyboard'
     | 'contrast'
-    | 'naira';
+    | 'naira'
+    | 'home'
+    | 'settings'
+    | 'mic'
+    | 'language'
+    | 'text'
+    | 'speed'
+    | 'vibrate'
+    | 'speaker'
+    | 'lock'
+    | 'auditor'
+    | 'chevron'
+    | 'person';
 
   type Shape = { strokes?: string[]; fills?: string[]; dots?: [number, number, number][] };
 
@@ -100,7 +112,32 @@
       strokes: ['M16 4a12 12 0 1 0 0 24a12 12 0 1 0 0-24z'],
       fills: ['M16 4a12 12 0 0 1 0 24z']
     },
-    naira: { strokes: naira(16, 16, 22) }
+    naira: { strokes: naira(16, 16, 22) },
+    // A house whose door is the naira sign: home.
+    home: { strokes: ['M4 14.5L16 4l12 10.5', 'M7 12.5V27h18V12.5', ...naira(16, 20.5, 7)] },
+    // Settings: three sliders, the shape of a mixing desk, not a gear.
+    settings: {
+      strokes: ['M5 8h22', 'M5 16h22', 'M5 24h22'],
+      dots: [[11, 8, 3.2], [21, 16, 3.2], [14, 24, 3.2]]
+    },
+    // The voice orb's microphone, with a speech level inside the capsule.
+    mic: { strokes: ['M16 3.5a4.5 4.5 0 0 1 4.5 4.5v7a4.5 4.5 0 0 1-9 0V8A4.5 4.5 0 0 1 16 3.5z', 'M7.5 14.5a8.5 8.5 0 0 0 17 0', 'M16 23v5', 'M11.5 28h9'] },
+    // Language: two speech bubbles, one answering the other.
+    language: { strokes: ['M4 6h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6l-4 3.5V17H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z', 'M22 12h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3.5L23 23h-5a2 2 0 0 1-2-2v-1'] },
+    // Text size: a small and a large letter A.
+    text: { strokes: ['M3 25l5-13l5 13', 'M4.6 21h6.8', 'M15 25l6.5-18L28 25', 'M17.2 19h8.6'] },
+    // Speech speed: a gauge with the needle forward.
+    speed: { strokes: ['M5 22a11 11 0 1 1 22 0', 'M16 22l6-7'], dots: [[16, 22, 2.2]] },
+    // Haptics: a phone shaking.
+    vibrate: { strokes: ['M12 6h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z', 'M5 11v10', 'M27 11v10', 'M2 14v4', 'M30 14v4'] },
+    // Speak aloud: a speaker with sound.
+    speaker: { strokes: ['M4 12h5l7-6v20l-7-6H4z', 'M21 11.5a6 6 0 0 1 0 9', 'M24.5 8a11 11 0 0 1 0 16'] },
+    // Security: a padlock whose keyhole is a dot, for the PIN rules.
+    lock: { strokes: ['M8 14h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2z', 'M10.5 14V10a5.5 5.5 0 0 1 11 0v4'], dots: [[16, 21, 2.2]] },
+    // Bank App Auditor: a phone under a magnifier.
+    auditor: { strokes: ['M5 4h11a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M22 12.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z', 'M25.3 20.3L29.5 24.5'] },
+    chevron: { strokes: ['M12 6l10 10l-10 10'] },
+    person: { strokes: ['M16 4.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z', 'M5.5 28c0-6 4.7-10 10.5-10s10.5 4 10.5 10'] }
   };
 </script>
 
