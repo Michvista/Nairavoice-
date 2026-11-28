@@ -46,7 +46,10 @@ def main() -> None:
     args = parser.parse_args()
 
     model = tf.keras.models.load_model(args.model)
-    converter = tf.lite.TFLiteConverter.from_keras_model(model)
+    # Keras 3 models convert most reliably through a SavedModel export.
+    saved = args.out.parent / "_saved_model"
+    model.export(str(saved))
+    converter = tf.lite.TFLiteConverter.from_saved_model(str(saved))
     converter.optimizations = [tf.lite.Optimize.DEFAULT]
     converter.representative_dataset = representative(args.splits, args.samples)
     converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]

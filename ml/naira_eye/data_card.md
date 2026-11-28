@@ -10,7 +10,24 @@ Fill this in as photos are collected. It ships with the submission.
   share one class per value.
 * Licence: to be decided with contributors before collection starts.
 
-## Collection
+## Sources in use now
+
+* **ADEKCURR-DB**, Mendeley Data, doi 10.17632/ywdtdzb99t.1, licence CC BY
+  4.0. 580 photos of the eight denominations, front and back, cropped to the
+  note on a plain background. Fetched and hash checked by
+  `fetch_adekcurr.py`. Changes made: renamed into the layout above, and
+  composited onto backgrounds by `make_scenes.py`. Front and back photos that
+  share an index are assumed to be one physical note.
+* **Backgrounds**: TensorFlow example photos (flower_photos), licence CC BY
+  2.0, photographers credited in the archive's LICENSE.txt, plus procedural
+  surfaces. Used only as scenery behind notes and as the NOT_A_NOTE class.
+
+Known limits of these sources: no worn, folded or dirty notes; no 2022
+redesigned notes are confirmed in ADEKCURR; scenes are synthetic, not real
+camera frames; NOT_A_NOTE has no other currencies or paper. Treat test
+scores on this data as an upper bound, not as field accuracy.
+
+## Collection still needed
 
 * Who collected: team member IDs and tester IDs, never names.
 * Phones used (at least three low cost models): model, Android version, camera.

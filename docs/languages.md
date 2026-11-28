@@ -23,15 +23,23 @@ so the app can tell the user. Prompts are never machine translated.
   co designer rewrite in week 1.
 * **Pidgin.** Some prompts and triggers drafted from the build doc. Needs a
   native speaker review of every line.
-* **Yoruba.** Amount parsing works for the modern multiplicative pattern
-  ("egberun meji" is 2,000) and code switching to English numbers. Vigesimal
-  compounds such as 35 are not covered yet. Triggers are placeholders.
+* **Yoruba.** Number words checked against Wikipedia "Yoruba numerals": the
+  decimal thousands ("egberun meji", 2,000), the traditional hundreds and
+  thousands (irinwo 400, eedegbeta 500, egbaa 2,000, oke 20,000) and 11 to 19,
+  plus code switching to English numbers. Subtractive compounds above 20 such
+  as 35 are not parsed. Triggers are placeholders. Prompts empty.
+* **Hausa.** Checked against languagesandnumbers.com, including its own
+  examples ("ashirin da daya", 21). Hooked letters (the d in "daya" written
+  with a hook) are handled. Triggers are placeholders. Prompts empty.
+* **Igbo.** Checked against languagesandnumbers.com, including "puku na nnari
+  abuo na iri ato na ano" (1,234). Whether "puku iri na ise" means 10,005 or
+  15,000 must still be settled with speakers. Triggers are placeholders.
   Prompts empty.
-* **Hausa.** Amount parsing works ("dubu biyu da dari biyar" is 2,500).
-  Triggers are placeholders. Prompts empty.
-* **Igbo.** Amount parsing works ("puku abuo na nari ise" is 2,500). Whether
-  "puku iri na ise" means 10,005 or 15,000 must be settled with speakers.
-  Triggers are placeholders. Prompts empty.
+
+Published references make the number parser more trustworthy, but they are
+not speakers. Prompts and intent phrases are deliberately left empty for
+these languages rather than machine translated: a wrong word in a money
+prompt is a safety problem for a blind user who cannot check the screen.
 
 ## Week 1 work with native speakers
 

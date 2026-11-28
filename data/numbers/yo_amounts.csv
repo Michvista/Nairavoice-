@@ -1,7 +1,16 @@
-phrase,expected_naira
-ẹgbẹ̀rún méjì,2000
-egberun meji,2000
-ẹgbẹ̀rún márùn ún,5000
-ẹgbẹ̀rún mẹ́wàá,10000
-ẹgbẹ̀rún kan,1000
-ọgọ́rùn márùn,500
+phrase,expected_naira,source
+ẹgbẹ̀rún méjì,2000,team draft
+egberun meji,2000,team draft
+ẹgbẹ̀rún márùn ún,5000,team draft
+ẹgbẹ̀rún mẹ́wàá,10000,team draft
+ẹgbẹ̀rún kan,1000,team draft
+ọgọ́rùn márùn,500,team draft
+ẹgbẹ̀rún mẹ́ta,3000,Wikipedia Yoruba numerals
+ẹgbàá,2000,Wikipedia Yoruba numerals
+ẹgbẹ̀wá,2000,Wikipedia Yoruba numerals
+irinwó,400,Wikipedia Yoruba numerals
+ẹ̀ẹ́dẹ́gbẹ̀ta,500,Wikipedia Yoruba numerals
+ọ̀kẹ́ kan,20000,Wikipedia Yoruba numerals
+ọ̀kẹ́ márùn-ún,100000,Wikipedia Yoruba numerals
+ẹ̀ẹ́dógún,15,Wikipedia Yoruba numerals
+igba,200,Wikipedia Yoruba numerals

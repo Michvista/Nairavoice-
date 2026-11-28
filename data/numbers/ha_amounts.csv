@@ -1,7 +1,15 @@
-phrase,expected_naira
-dubu biyu,2000
-dubu biyu da dari biyar,2500
-dubu goma sha biyar,15000
-dubu dari biyar,500000
-dari biyar,500
-dubu,1000
+phrase,expected_naira,source
+dubu biyu,2000,team draft
+dubu biyu da dari biyar,2500,team draft
+dubu goma sha biyar,15000,team draft
+dubu dari biyar,500000,team draft
+dari biyar,500,team draft
+dubu,1000,team draft
+ashirin da ɗaya,21,languagesandnumbers.com Hausa
+goma sha ɗaya,11,languagesandnumbers.com Hausa
+ɗari biyu,200,languagesandnumbers.com Hausa
+ɗari biyar,500,languagesandnumbers.com Hausa
+dubu uku,3000,languagesandnumbers.com Hausa
+dubu huɗu,4000,languagesandnumbers.com Hausa
+dubu biyar,5000,languagesandnumbers.com Hausa
+tis'in,90,languagesandnumbers.com Hausa

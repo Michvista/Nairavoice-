@@ -3,7 +3,12 @@
 import re
 import unicodedata
 
-_COMBINING = re.compile(r"[̀-ͯ]")
+_COMBINING = re.compile(r"[\u0300-\u036f]")
+# Hausa hooked letters are letters of their own, not accented ones, so
+# Unicode decomposition leaves them alone. Speech output may use either form.
+_HOOKED = str.maketrans(
+    {"ɗ": "d", "Ɗ": "D", "ƙ": "k", "Ƙ": "K", "ɓ": "b", "Ɓ": "B", "ƴ": "y", "Ƴ": "Y"}
+)
 _DIGIT_GROUP = re.compile(r"(?<=\d),(?=\d{3}\b)")
 _NAIRA_PREFIX = re.compile(r"(?:₦|\bn(?=\d))")
 _SPLIT_SUFFIX = re.compile(r"(\d(?:\.\d+)?)(k|m)\b")
@@ -16,7 +21,7 @@ def strip_diacritics(value: str) -> str:
     Yoruba and Igbo speech providers are inconsistent about diacritics, so all
     matching happens on the bare letters.
     """
-    decomposed = unicodedata.normalize("NFD", value)
+    decomposed = unicodedata.normalize("NFD", value.translate(_HOOKED))
     return unicodedata.normalize("NFC", _COMBINING.sub("", decomposed))
 
 

@@ -1,5 +1,5 @@
-phrase,expected_naira
-abeg send two k,2000
-make e be five thousand,5000
-ten thousand naira,10000
-send 3k give am,3000
+phrase,expected_naira,source
+abeg send two k,2000,team draft
+make e be five thousand,5000,team draft
+ten thousand naira,10000,team draft
+send 3k give am,3000,team draft

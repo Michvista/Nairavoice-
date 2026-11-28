@@ -1,22 +1,22 @@
-phrase,expected_naira
-two thousand,2000
-two thousand five hundred,2500
-two thousand five hundred and fifty,2550
-twenty five hundred,2500
-2.5k,2500
-2k,2000
-two k,2000
-5 hundred,500
-"2,000",2000
-₦500,500
-N1500,1500
-a thousand,1000
-one hundred thousand,100000
-half a million,500000
-two and a half thousand,2500
-one million two hundred thousand,1200000
-fifteen thousand,15000
-ninety nine,99
-1.5 million,1500000
-one fifty thousand,150000
-three grand,3000
+phrase,expected_naira,source
+two thousand,2000,team draft
+two thousand five hundred,2500,team draft
+two thousand five hundred and fifty,2550,team draft
+twenty five hundred,2500,team draft
+2.5k,2500,team draft
+2k,2000,team draft
+two k,2000,team draft
+5 hundred,500,team draft
+"2,000",2000,team draft
+₦500,500,team draft
+N1500,1500,team draft
+a thousand,1000,team draft
+one hundred thousand,100000,team draft
+half a million,500000,team draft
+two and a half thousand,2500,team draft
+one million two hundred thousand,1200000,team draft
+fifteen thousand,15000,team draft
+ninety nine,99,team draft
+1.5 million,1500000,team draft
+one fifty thousand,150000,team draft
+three grand,3000,team draft

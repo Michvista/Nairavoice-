@@ -57,10 +57,14 @@ def augmenter() -> tf.keras.Sequential:
             tf.keras.layers.RandomTranslation(0.1, 0.1),
             tf.keras.layers.RandomBrightness(0.35, value_range=(0, 255)),
             tf.keras.layers.RandomContrast(0.3),
-            tf.keras.layers.GaussianNoise(6.0),
         ],
         name="augment",
     )
+
+
+def noisy(image: tf.Tensor) -> tf.Tensor:
+    """Sensor noise on 0 to 255 pixels (Keras 3 GaussianNoise only allows stddev up to 1)."""
+    return tf.clip_by_value(image + tf.random.normal(tf.shape(image), stddev=6.0), 0.0, 255.0)
 
 
 def dataset(paths: list[str], ys: list[int], training: bool, batch: int) -> tf.data.Dataset:
@@ -71,7 +75,7 @@ def dataset(paths: list[str], ys: list[int], training: bool, batch: int) -> tf.d
     if training:
         aug = augmenter()
         data = data.map(
-            lambda x, y: (aug(x, training=True), y), num_parallel_calls=tf.data.AUTOTUNE
+            lambda x, y: (noisy(aug(x, training=True)), y), num_parallel_calls=tf.data.AUTOTUNE
         )
     return data.batch(batch).prefetch(tf.data.AUTOTUNE)
 
@@ -135,7 +139,11 @@ def main() -> None:
     test = dataset(*sets["test"], training=False, batch=args.batch)
 
     model = build_model(len(labels))
-    model.compile(tf.keras.optimizers.Adam(1e-3), "sparse_categorical_crossentropy", ["accuracy"])
+    model.compile(
+        optimizer=tf.keras.optimizers.Adam(1e-3),
+        loss="sparse_categorical_crossentropy",
+        metrics=["accuracy"],
+    )
     stop = tf.keras.callbacks.EarlyStopping(patience=4, restore_best_weights=True)
     model.fit(train, validation_data=val, epochs=args.epochs, callbacks=[stop])
 
@@ -144,7 +152,11 @@ def main() -> None:
     base.trainable = True
     for layer in base.layers[:-30]:
         layer.trainable = False
-    model.compile(tf.keras.optimizers.Adam(1e-5), "sparse_categorical_crossentropy", ["accuracy"])
+    model.compile(
+        optimizer=tf.keras.optimizers.Adam(1e-5),
+        loss="sparse_categorical_crossentropy",
+        metrics=["accuracy"],
+    )
     model.fit(train, validation_data=val, epochs=args.fine_tune_epochs, callbacks=[stop])
 
     not_a_note = labels.index(NOT_A_NOTE)

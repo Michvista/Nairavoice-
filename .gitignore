@@ -37,3 +37,7 @@ auditor/reports/
 .idea/
 .vscode/
 .DS_Store
+
+# Training inputs fetched by scripts, never committed
+data/naira_scenes/
+data/backgrounds/

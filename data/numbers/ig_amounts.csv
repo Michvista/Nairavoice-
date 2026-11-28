@@ -1,6 +1,13 @@
-phrase,expected_naira
-puku abụọ,2000
-puku abụọ na narị ise,2500
-narị ise,500
-puku iri,10000
-iri abụọ,20
+phrase,expected_naira,source
+puku abụọ,2000,team draft
+puku abụọ na narị ise,2500,team draft
+narị ise,500,team draft
+puku iri,10000,team draft
+iri abụọ,20,team draft
+iri abụọ na atọ,23,languagesandnumbers.com Igbo
+nnari na iri ise,150,languagesandnumbers.com Igbo
+puku na nnari abụọ na iri atọ na anọ,1234,languagesandnumbers.com Igbo
+nnari abụọ,200,languagesandnumbers.com Igbo
+puku atọ,3000,languagesandnumbers.com Igbo
+iri na asato,18,languagesandnumbers.com Igbo
+nde abụọ,2000000,languagesandnumbers.com Igbo
