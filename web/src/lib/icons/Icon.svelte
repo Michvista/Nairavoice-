@@ -35,7 +35,8 @@
     | 'lock'
     | 'auditor'
     | 'chevron'
-    | 'person';
+    | 'person'
+    | 'help';
 
   type Shape = { strokes?: string[]; fills?: string[]; dots?: [number, number, number][] };
 
@@ -137,6 +138,8 @@
     // Bank App Auditor: a phone under a magnifier.
     auditor: { strokes: ['M5 4h11a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M22 12.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z', 'M25.3 20.3L29.5 24.5'] },
     chevron: { strokes: ['M12 6l10 10l-10 10'] },
+    // Help: a question mark in a circle.
+    help: { strokes: ['M16 3.5a12.5 12.5 0 1 0 0 25a12.5 12.5 0 1 0 0-25z', 'M12.2 12.5a3.9 3.9 0 0 1 7.6 1.2c0 2.6-3.8 3.2-3.8 5.8'], dots: [[16, 22.8, 1.7]] },
     person: { strokes: ['M16 4.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z', 'M5.5 28c0-6 4.7-10 10.5-10s10.5 4 10.5 10'] }
   };
 </script>

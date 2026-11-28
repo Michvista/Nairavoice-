@@ -1,0 +1,112 @@
+// The "How it works" guide for each page. Short steps, one idea each, in
+// the words a first time user needs. Each step is also read aloud.
+import type { IconName } from './icons/Icon.svelte';
+
+export type GuideStep = { icon: IconName; title: string; body: string; examples?: string[] };
+export type Guide = { title: string; steps: GuideStep[] };
+export type GuideKey = 'home' | 'eye' | 'scam' | 'settings';
+
+export const GUIDES: Record<GuideKey, Guide> = {
+  home: {
+    title: 'How talking to NairaVoice works',
+    steps: [
+      {
+        icon: 'mic',
+        title: 'Hold to talk',
+        body: 'Press and hold the big round button, say what you need, then let go. With a keyboard or screen reader, press once to start and once more to stop.',
+        examples: ['Send two thousand to Bisi', "What's my balance?", 'Buy five hundred airtime']
+      },
+      {
+        icon: 'speaker',
+        title: 'Listen to the read back',
+        body: 'Before any money moves, NairaVoice reads back the name as the bank holds it, the amount in words and the fee. If something is unclear, it asks you one short question.'
+      },
+      {
+        icon: 'lock',
+        title: 'Approve with your PIN',
+        body: 'Enter your four digit PIN on the pad. It is never spoken or shown. Say "cancel" or press Cancel at any time and no money moves.'
+      },
+      {
+        icon: 'balance',
+        title: 'Quick actions',
+        body: 'Tap Balance, Send money, Airtime or History if you prefer. Say "repeat" to hear the last thing again, or "help" for a numbered menu.'
+      }
+    ]
+  },
+  eye: {
+    title: 'How Naira Eye works',
+    steps: [
+      {
+        icon: 'eye',
+        title: 'Point the camera at a note',
+        body: 'Hold one note flat, about twenty centimetres from the camera, inside the frame. Either side works.'
+      },
+      {
+        icon: 'check',
+        title: 'It speaks only when sure',
+        body: 'Naira Eye waits until it sees the same value several times in a row. If it cannot tell, it says "not sure" instead of guessing. Turn the note over and try again.'
+      },
+      {
+        icon: 'vibrate',
+        title: 'Feel the value',
+        body: 'Each note has its own vibration. Short buzzes for small notes: one for five naira up to four for fifty. Long buzzes for big notes: one for one hundred up to four for one thousand.'
+      },
+      {
+        icon: 'naira',
+        title: 'Count your money',
+        body: 'On Home, say "Count my money". Show your notes one after another and hear the running total.',
+        examples: ['What note is this?', 'Count my money']
+      }
+    ]
+  },
+  scam: {
+    title: 'How Scam Guard works',
+    steps: [
+      {
+        icon: 'alert',
+        title: 'Copy the message',
+        body: 'Copy the SMS or WhatsApp message you are not sure about. On the phone app you can share it straight into NairaVoice.'
+      },
+      {
+        icon: 'shield',
+        title: 'Paste it and check',
+        body: 'Paste it in the box and press Check message. NairaVoice reads the result aloud.'
+      },
+      {
+        icon: 'speaker',
+        title: 'Hear why',
+        body: 'Every warning says why: it asks for your PIN, BVN or OTP, it pushes you to open a link, it promises a prize, or it claims to be a bank from a normal phone number.'
+      },
+      {
+        icon: 'lock',
+        title: 'Remember',
+        body: 'Banks never ask for your PIN, BVN or OTP by text. Messages you check are not stored.'
+      }
+    ]
+  },
+  settings: {
+    title: 'How Settings work',
+    steps: [
+      {
+        icon: 'language',
+        title: 'Language',
+        body: 'Choose English, Pidgin, Yorùbá, Hausa or Igbo. English numbers are understood in every language.'
+      },
+      {
+        icon: 'speaker',
+        title: 'Speech',
+        body: 'Choose whether amounts are said out loud without asking, and how fast NairaVoice speaks.'
+      },
+      {
+        icon: 'contrast',
+        title: 'Display and vibration',
+        body: 'Switch to yellow on black or white on black for high contrast, make text larger, and turn vibration on or off.'
+      },
+      {
+        icon: 'helper',
+        title: 'Helper and safety',
+        body: 'See or remove your trusted helper at any time, read how your money is protected, and find every feature with an example of what to say.'
+      }
+    ]
+  }
+};

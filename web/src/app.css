@@ -134,3 +134,14 @@ body {
     transition: none !important;
   }
 }
+
+/* The guide opens as a bottom sheet on phones. */
+dialog.guide[open] {
+  animation: sheet 0.22s ease-out;
+}
+@keyframes sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}

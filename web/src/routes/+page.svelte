@@ -96,7 +96,7 @@
     <PinPad title="Enter your PIN" hint="Your PIN is never spoken or shown." oncomplete={(pin) => assistant.pin(pin)} oncancel={() => assistant.cancel()} />
   </div>
 {:else}
-  <PageHeader title={greeting} subtitle="What would you like to do?" />
+  <PageHeader guide="home" title={greeting} subtitle="What would you like to do?" />
 
   <div class="relative z-10 mx-auto -mt-10 flex max-w-xl flex-col gap-5 px-5">
     <section class="card relative p-5" aria-label="NairaVoice said">

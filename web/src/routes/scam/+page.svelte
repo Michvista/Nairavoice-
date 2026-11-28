@@ -4,7 +4,7 @@
   import { session } from '$lib/session.svelte';
 </script>
 
-<PageHeader title="Scam Guard" subtitle="Is this message real? Check before you reply." />
+<PageHeader guide="scam" title="Scam Guard" subtitle="Is this message real? Check before you reply." />
 <div class="relative z-10 mx-auto -mt-10 max-w-xl px-5">
   <ScamCheck api={session.api} say={session.say} />
 </div>

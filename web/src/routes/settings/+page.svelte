@@ -72,7 +72,7 @@
   ];
 </script>
 
-<PageHeader title="Settings" subtitle="Make NairaVoice work your way" />
+<PageHeader guide="settings" title="Settings" subtitle="Make NairaVoice work your way" />
 
 <div class="relative z-10 mx-auto -mt-10 flex max-w-xl flex-col gap-5 px-5">
   <section class="card flex items-center gap-4 p-5" aria-label="Account">
