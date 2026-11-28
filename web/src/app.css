@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+/*
+ * Two high contrast palettes from the build doc: yellow on black (default)
+ * and white on black. Both are above 15:1. Sizes use rem so the browser's
+ * text size setting is respected.
+ */
+@theme {
+  --color-ink: #ffd400;
+  --color-paper: #000000;
+  --color-muted: #b39500;
+  --color-danger: #ff6b5a;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+:root[data-palette='white'] {
+  --color-ink: #ffffff;
+  --color-muted: #bdbdbd;
+}
+
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Focus must always be obvious for keyboard and switch users. */
+:focus-visible {
+  outline: 4px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
