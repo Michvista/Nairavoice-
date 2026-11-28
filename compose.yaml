@@ -15,7 +15,7 @@ services:
       retries: 10
 
   api:
-    build: ./backend
+    build: .
     env_file:
       - path: ./backend/.env
         required: false

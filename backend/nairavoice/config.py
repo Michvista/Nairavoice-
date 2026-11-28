@@ -7,7 +7,7 @@ local development, CI and the hosted demo. No secrets live in the repository.
 from enum import StrEnum
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -67,6 +67,15 @@ class Settings(BaseSettings):
     use_draft_prompts: bool = False
 
     intent_confidence_threshold: float = Field(default=0.7, ge=0, le=1)
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg(cls, value: str) -> str:
+        """Hosts such as Render give postgres:// or postgresql:// URLs; use psycopg 3."""
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix) :]
+        return value
 
 
 @lru_cache

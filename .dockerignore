@@ -1,0 +1,24 @@
+# Only backend/, web/ and the shipped note model are needed in the image.
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/node_modules
+web/.svelte-kit
+web/build
+backend/tests
+backend/*.db
+**/.env
+android/*
+!android/app
+android/app/*
+!android/app/src
+android/app/src/*
+!android/app/src/main
+android/app/src/main/*
+!android/app/src/main/assets
+ml
+data
+docs
+auditor
+.git

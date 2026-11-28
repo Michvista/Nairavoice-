@@ -37,8 +37,8 @@ cd nairavoice
 docker compose up
 ```
 
-* API: http://localhost:8000
-* Interactive docs: http://localhost:8000/docs
+* Web app: http://localhost:8000
+* Interactive API docs: http://localhost:8000/docs
 * Demo account: phone `08030000001`, PIN `1357`, balance ₦16,510, with two
   saved contacts called Bisi and one called Mama Nkechi.
 
@@ -66,6 +66,16 @@ curl -s $API/v1/transfers/<id>/confirm -H "Authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' -d '{"pin":"1357"}'
 # "Done. Two thousand naira sent to BISI ADEYEMI. Your balance is fourteen thousand, five hundred naira."
 ```
+
+### Live link
+
+See [docs/deploy.md](docs/deploy.md): a Render blueprint deploys the web
+app and API together from this repository in a few clicks.
+
+### Web app
+
+A SvelteKit version of the app for demos and for anyone who cannot install
+the APK, in `web/`. It is built into the Docker image and served at `/`.
 
 ### Android app
 
@@ -113,6 +123,7 @@ Design decisions and trade offs are written up in
 * `backend/` FastAPI service: `api/`, `intent/`, `numbers/`, `bank/`,
   `payments/`, `speech/`, `scam/`, `helper/`, `auth/`, `prompts/`. Alembic
   migrations, Dockerfile, tests.
+* `web/` SvelteKit and Tailwind web app with its own icon set.
 * `android/` Kotlin and Jetpack Compose app: `assistant/` (the conversation
   state machine), `voice/`, `nairaeye/`, `sms/`, `pin/`, `ui/`, `data/`.
 * `ml/` Naira Eye training, note level splits and TFLite export; intent

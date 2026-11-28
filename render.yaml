@@ -1,0 +1,31 @@
+# Render blueprint: one web service (web app and API together) and a
+# Postgres database. In the Render dashboard choose New, Blueprint, and pick
+# this repository. See docs/deploy.md.
+services:
+  - type: web
+    name: nairavoice
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: NV_DATABASE_URL
+        fromDatabase:
+          name: nairavoicedb
+          property: connectionString
+      - key: NV_SEED_SANDBOX
+        value: "true"
+      - key: NV_EXPOSE_SANDBOX_OTP
+        value: "true"
+      - key: NV_USE_DRAFT_PROMPTS
+        value: "true"
+      # mock works with no key. Change to yarngpt once the key is set below.
+      - key: NV_SPEECH_PROVIDER
+        value: mock
+      # Entered in the dashboard, never stored in this file.
+      - key: NV_SPEECH_API_KEY
+        sync: false
+
+databases:
+  - name: nairavoicedb
+    plan: free

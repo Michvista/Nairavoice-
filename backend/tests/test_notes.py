@@ -103,3 +103,11 @@ def test_serves_web_app_with_spa_fallback(settings, tmp_path) -> None:
         assert web.get("/../../etc/passwd").text == "<html>app</html>"
         assert web.get("/v1/unknown").status_code == 404
         assert web.get("/healthz").json()["status"] == "ok"
+
+
+def test_hosted_database_urls_use_psycopg() -> None:
+    from nairavoice.config import Settings
+
+    for url in ("postgres://u:p@h:5432/db", "postgresql://u:p@h:5432/db"):
+        assert Settings(database_url=url).database_url == "postgresql+psycopg://u:p@h:5432/db"
+    assert Settings(database_url="sqlite://").database_url == "sqlite://"
