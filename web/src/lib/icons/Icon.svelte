@@ -36,7 +36,11 @@
     | 'auditor'
     | 'chevron'
     | 'person'
-    | 'help';
+    | 'help'
+    | 'wallet'
+    | 'plus'
+    | 'contacts'
+    | 'hide';
 
   type Shape = { strokes?: string[]; fills?: string[]; dots?: [number, number, number][] };
 
@@ -138,6 +142,13 @@
     // Bank App Auditor: a phone under a magnifier.
     auditor: { strokes: ['M5 4h11a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M22 12.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z', 'M25.3 20.3L29.5 24.5'] },
     chevron: { strokes: ['M12 6l10 10l-10 10'] },
+    // Account: a wallet with the naira sign on its clasp.
+    wallet: { strokes: ['M5 9h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h16v4', 'M21 15h7v6h-7a3 3 0 0 1 0-6z'], dots: [[22.5, 18, 1.4]] },
+    plus: { strokes: ['M16 6v20', 'M6 16h20'] },
+    // Saved contacts: an address card.
+    contacts: { strokes: ['M5 5h20a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M12 11a3 3 0 1 0 0 6a3 3 0 1 0 0-6z', 'M7 23c.8-2.7 2.8-4 5-4s4.2 1.3 5 4', 'M20 12h4', 'M20 17h4'] },
+    // Hide amount: an eye with a slash.
+    hide: { strokes: ['M2 16c3-6 8-9.5 14-9.5S27 10 30 16c-3 6-8 9.5-14 9.5S5 22 2 16z', 'M16 11a5 5 0 1 0 0 10a5 5 0 1 0 0-10z', 'M5 27L27 5'] },
     // Help: a question mark in a circle.
     help: { strokes: ['M16 3.5a12.5 12.5 0 1 0 0 25a12.5 12.5 0 1 0 0-25z', 'M12.2 12.5a3.9 3.9 0 0 1 7.6 1.2c0 2.6-3.8 3.2-3.8 5.8'], dots: [[16, 22.8, 1.7]] },
     person: { strokes: ['M16 4.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z', 'M5.5 28c0-6 4.7-10 10.5-10s10.5 4 10.5 10'] }

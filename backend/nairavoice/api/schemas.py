@@ -165,6 +165,25 @@ class TransactionsOut(BaseModel):
     speech: SpeechOut
 
 
+class FundingOut(BaseModel):
+    """Where to send money to top up this account, when the provider gives one."""
+
+    account_number: str
+    bank_name: str
+    account_name: str | None = None
+    note: str | None = None
+
+
+class AccountOut(BaseModel):
+    account_name: str
+    account_number: str
+    bank_code: str
+    bank_name: str
+    balance_kobo: int
+    provider: str
+    funding: FundingOut | None = None
+
+
 class BankOut(BaseModel):
     code: str
     name: str

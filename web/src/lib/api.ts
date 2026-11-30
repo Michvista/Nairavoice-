@@ -48,6 +48,25 @@ export type Payment = {
   speech: Speech;
   second_confirm_speech: Speech | null;
 };
+export type Transaction = {
+  reference: string;
+  direction: 'debit' | 'credit';
+  amount_kobo: number;
+  counterparty: string;
+  balance_after_kobo: number;
+  posted_at: string;
+  speech: Speech;
+};
+export type Account = {
+  account_name: string;
+  account_number: string;
+  bank_code: string;
+  bank_name: string;
+  balance_kobo: number;
+  provider: string;
+  funding: { account_number: string; bank_name: string; account_name: string | null; note: string | null } | null;
+};
+export type Bank = { code: string; name: string };
 export type NoteResult = { label: string; naira: number | null; confidence: number; confident: boolean; speech: Speech };
 export type Health = { status: string; version: string; speech_provider: string; note_model: boolean; draft_prompts: boolean };
 
@@ -131,7 +150,15 @@ export class Api {
   synthesize = (text: string, language: string) => this.call<Blob>('POST', '/v1/speech/synthesize', { text, language });
   balance = () => this.call<{ balance_kobo: number; speech: Speech }>('GET', '/v1/accounts/me/balance');
   transactions = (limit: number) =>
-    this.call<{ items: { speech: Speech }[]; speech: Speech }>('GET', `/v1/accounts/me/transactions?limit=${limit}`);
+    this.call<{ items: Transaction[]; speech: Speech }>('GET', `/v1/accounts/me/transactions?limit=${limit}`);
+  account = () => this.call<Account>('GET', '/v1/accounts/me');
+  banks = () => this.call<Bank[]>('GET', '/v1/banks');
+  beneficiaries = () => this.call<Beneficiary[]>('GET', '/v1/beneficiaries');
+  saveBeneficiary = (nickname: string, account_number: string, bank_code: string) =>
+    this.call<Beneficiary>('POST', '/v1/beneficiaries', { nickname, account_number, bank_code });
+  deleteBeneficiary = (id: string) => this.call<void>('DELETE', `/v1/beneficiaries/${id}`);
+  enquiry = (account_number: string, bank_code: string) =>
+    this.call<{ account_name: string; bank_name: string }>('POST', '/v1/transfers/enquiry', { account_number, bank_code });
   createTransfer = (account_number: string, bank_code: string, amount_kobo: number) =>
     this.call<Payment>('POST', '/v1/transfers', { account_number, bank_code, amount_kobo });
   createAirtime = (amount_kobo: number, network: string) => this.call<Payment>('POST', '/v1/airtime', { amount_kobo, network });

@@ -4,7 +4,7 @@ import type { IconName } from './icons/Icon.svelte';
 
 export type GuideStep = { icon: IconName; title: string; body: string; examples?: string[] };
 export type Guide = { title: string; steps: GuideStep[] };
-export type GuideKey = 'home' | 'eye' | 'scam' | 'settings';
+export type GuideKey = 'home' | 'account' | 'eye' | 'scam' | 'settings';
 
 export const GUIDES: Record<GuideKey, Guide> = {
   home: {
@@ -30,6 +30,32 @@ export const GUIDES: Record<GuideKey, Guide> = {
         icon: 'balance',
         title: 'Quick actions',
         body: 'Tap Balance, Send money, Airtime or History if you prefer. Say "repeat" to hear the last thing again, or "help" for a numbered menu.'
+      }
+    ]
+  },
+  account: {
+    title: 'How your Account page works',
+    steps: [
+      {
+        icon: 'hide',
+        title: 'Your balance stays hidden',
+        body: 'The balance is hidden until you tap Show, so people near you cannot read it. Tap Hear it to have it read aloud.'
+      },
+      {
+        icon: 'repeat',
+        title: 'Your history',
+        body: 'Every payment in and out, newest first, with who, how much and when. Tap any line to hear it.'
+      },
+      {
+        icon: 'contacts',
+        title: 'Saved contacts',
+        body: 'People you pay often. Add one with their account number and bank; NairaVoice checks the name with the bank first. Then you can just say their name.',
+        examples: ['Send two thousand to Bisi']
+      },
+      {
+        icon: 'wallet',
+        title: 'Your account details',
+        body: 'Your account name, number and bank, and how to add money to your account when that is available.'
       }
     ]
   },

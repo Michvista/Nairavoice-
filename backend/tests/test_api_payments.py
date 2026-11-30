@@ -218,3 +218,12 @@ def test_save_beneficiary(client: TestClient, demo: dict[str, str]) -> None:
     parsed = client.post("/v1/intent/parse", json={"text": "send 2k to tunde"}, headers=demo).json()
     assert [m["account_name"] for m in parsed["recipient_matches"]] == ["TUNDE BAKARE"]
     assert parsed["speech"] is None
+
+
+def test_account_summary(client: TestClient, demo: dict[str, str]) -> None:
+    body = client.get("/v1/accounts/me", headers=demo).json()
+    assert body["account_name"] == "AMINA BELLO"
+    assert body["bank_name"] == "GTBank"
+    assert body["balance_kobo"] == 16_510_00
+    assert body["provider"] == "sandbox"
+    assert body["funding"] is None

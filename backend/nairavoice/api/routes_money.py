@@ -3,9 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from sqlalchemy import select
 
-from nairavoice.api.deps import BankDep, PaymentsDep, SessionDep, UserDep
+from nairavoice.api.deps import BankDep, PaymentsDep, SessionDep, SettingsDep, UserDep
 from nairavoice.api.presenters import beneficiary_out, money, payment_out, transaction_out
 from nairavoice.api.schemas import (
+    AccountOut,
     AirtimeCreate,
     BalanceOut,
     BankOut,
@@ -14,6 +15,7 @@ from nairavoice.api.schemas import (
     ConfirmRequest,
     EnquiryOut,
     EnquiryRequest,
+    FundingOut,
     PaymentOut,
     SpeechOut,
     TransactionsOut,
@@ -50,6 +52,24 @@ def _helper_name(session, payment: Payment) -> str | None:
 @router.get("/v1/banks", response_model=list[BankOut])
 def banks(bank: BankDep, user: UserDep) -> list[BankOut]:
     return [BankOut(code=b.code, name=b.name) for b in bank.list_banks()]
+
+
+@router.get("/v1/accounts/me", response_model=AccountOut)
+def account(bank: BankDep, settings: SettingsDep, user: UserDep) -> AccountOut:
+    """Everything the Account screen shows, in one round trip."""
+    ref = _own(user)
+    enquiry = bank.name_enquiry(ref)
+    funding = getattr(bank, "funding_account", None)
+    details = funding(user) if funding else None
+    return AccountOut(
+        account_name=enquiry.account_name,
+        account_number=ref.account_number,
+        bank_code=ref.bank_code,
+        bank_name=enquiry.bank_name,
+        balance_kobo=bank.get_balance(ref),
+        provider=settings.bank_adapter.value,
+        funding=FundingOut(**details) if details else None,
+    )
 
 
 @router.get("/v1/accounts/me/balance", response_model=BalanceOut)
