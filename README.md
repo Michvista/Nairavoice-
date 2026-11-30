@@ -93,7 +93,10 @@ cd android
 
 The debug build talks to `http://10.0.2.2:8000/`, which is your computer's
 `localhost` as seen from the Android emulator. Release APKs are attached to
-GitHub releases.
+GitHub releases. The release workflow needs the repository variable
+`NAIRAVOICE_API_BASE_URL` and stops if it is missing. To sign with your own
+key instead of the debug key, add the secrets `NV_KEYSTORE_BASE64`,
+`NV_KEYSTORE_PASSWORD`, `NV_KEY_ALIAS` and `NV_KEY_PASSWORD`.
 
 ### Local backend without Docker
 
@@ -141,21 +144,38 @@ Design decisions and trade offs are written up in
 
 ## Status
 
-Working now: the full backend with sandbox bank, all API endpoints, amount and
-intent parsing, Scam Guard, helper mode, the Android app with every voice
-journey, Naira Eye pipeline, on device alert parsing, the auditor and CI.
+Working now: the full backend with a Flutterwave test mode wallet and the
+sandbox bank, all API endpoints, amount and intent parsing, Scam Guard,
+helper mode, the Android app with every voice journey, the web app, Naira
+Eye with a trained model, on device alert parsing, the auditor and CI.
 
-Waiting on people, not code, and tracked in [docs/languages.md](docs/languages.md)
-and [docs/evaluation.md](docs/evaluation.md):
+Measured so far, with details in [docs/evaluation.md](docs/evaluation.md):
 
-* Yoruba, Hausa and Igbo prompts and phrase sets written by native speakers.
-  Until then those languages fall back to English prompts and are not claimed.
-* Naira note photos and the trained model (`ml/naira_eye`).
-* A live test of the YarnGPT adapter with a real key. It is built and tested
-  against the published API; set `NV_SPEECH_PROVIDER=yarngpt` and
-  `NV_SPEECH_API_KEY` on the server to use it.
-* Every number in the evaluation table, measured with blind and low vision
-  testers.
+* Naira Eye: 94.2% top 1 on 640 held out images, 1.4% confident wrong
+  denomination per frame and 16% "not sure". These are synthetic scenes
+  built from public studio photos (ADEKCURR-DB), not live camera tries, and
+  the 1.4% is above the 1% target.
+* Intent parsing: 100% on a 40 phrase seed set the team wrote, English and
+  Pidgin only. This shows the parser works; it does not show real users will
+  be understood. The Yoruba, Hausa and Igbo sets have no test phrases yet.
+* Alert parsing: 98.4% of 248 real GTBank, First Bank and Zenith alerts.
+* Scam Guard: 1.4% false alarms on held out users of a public SMS corpus.
+* YarnGPT: tested live. Replies are spoken in about 2 seconds; short spoken
+  commands transcribe poorly, so the web app listens with the phone for
+  English and Pidgin by default.
+
+Waiting on people, not code, and tracked in [docs/languages.md](docs/languages.md):
+
+* Yoruba, Hausa and Igbo prompts and phrase sets checked by native speakers.
+  Machine drafts exist behind a setting and are marked as drafts.
+* Live camera tests of Naira Eye with real notes.
+* Every task success number, measured with blind and low vision testers.
+
+Before a Play Store release: reading bank alerts uses the `READ_SMS`
+permission, which Google Play restricts to default SMS apps and a short list
+of exceptions. The APK on GitHub releases is fine for testing. A store build
+would need Play's approval for that permission, or alerts shared into the
+app instead of read from the inbox.
 
 ## Licence
 

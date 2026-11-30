@@ -24,12 +24,26 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
+    // Release signing comes from the environment (CI secrets). Without it the
+    // release build falls back to the debug key, which is fine for a demo
+    // APK but cannot be updated in place by a properly signed build later.
+    val releaseKeystore = System.getenv("NV_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("NV_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("NV_KEY_ALIAS")
+                keyPassword = System.getenv("NV_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Release APKs for judges are signed in CI with a key from repository secrets.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
