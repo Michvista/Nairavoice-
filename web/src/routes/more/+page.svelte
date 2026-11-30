@@ -3,6 +3,7 @@
   import Icon, { type IconName } from '$lib/icons/Icon.svelte';
 
   const items: { href: string; icon: IconName; title: string; detail: string }[] = [
+    { href: '/contacts', icon: 'contacts', title: 'Contacts', detail: 'Save the people you pay often' },
     { href: '/scam', icon: 'shield', title: 'Scam Guard', detail: 'Check a message before you reply' },
     { href: '/settings', icon: 'settings', title: 'Settings', detail: 'Language, speech, display and your helper' },
     { href: '/help', icon: 'help', title: 'Help', detail: 'Everything NairaVoice can do, and how it keeps you safe' }

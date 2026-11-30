@@ -4,7 +4,7 @@ import type { IconName } from './icons/Icon.svelte';
 
 export type GuideStep = { icon: IconName; title: string; body: string; examples?: string[] };
 export type Guide = { title: string; steps: GuideStep[] };
-export type GuideKey = 'home' | 'send' | 'account' | 'eye' | 'scam' | 'settings';
+export type GuideKey = 'home' | 'send' | 'account' | 'contacts' | 'eye' | 'scam' | 'settings';
 
 export const GUIDES: Record<GuideKey, Guide> = {
   home: {
@@ -73,14 +73,39 @@ export const GUIDES: Record<GuideKey, Guide> = {
       },
       {
         icon: 'contacts',
-        title: 'Saved contacts',
-        body: 'People you pay often. Add one with their account number and bank; NairaVoice checks the name with the bank first. Then you can just say their name.',
-        examples: ['Send two thousand to Bisi']
+        title: 'Your contacts',
+        body: 'Saved contacts have their own page. Open it from More, or from the Contacts link on Send.'
       },
       {
         icon: 'wallet',
         title: 'Your account details',
         body: 'Your account name, number and bank, and how to add money to your account when that is available.'
+      }
+    ]
+  },
+  contacts: {
+    title: 'How contacts work',
+    steps: [
+      {
+        icon: 'plus',
+        title: 'Add someone once',
+        body: 'Type the name you will say, choose their bank and type their account number. NairaVoice checks the name with the bank before you save, so you know it is the right person.'
+      },
+      {
+        icon: 'mic',
+        title: 'Then just say their name',
+        body: 'On Home, say the name you saved. If two contacts share a name, NairaVoice asks which one.',
+        examples: ['Send two thousand to Mama Nkechi']
+      },
+      {
+        icon: 'send',
+        title: 'Or tap Send',
+        body: 'Each contact has a Send button that opens Send with them already chosen. When you pay someone new on Send, tick Save as a contact.'
+      },
+      {
+        icon: 'close',
+        title: 'Remove anyone',
+        body: 'Tap the cross next to a contact to remove them. Your past payments to them stay in your history.'
       }
     ]
   },

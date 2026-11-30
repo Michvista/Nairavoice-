@@ -5,6 +5,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { session } from '$lib/session.svelte';
   import { formatNaira, nairaToWords } from '$lib/words';
+  import { page } from '$app/state';
   import { onMount } from 'svelte';
 
   const { api, assistant, say } = session;
@@ -18,6 +19,8 @@
   let someoneNew = $state(false);
   let newAccount = $state({ account_number: '', bank_code: '' });
   let checking = $state(false);
+  let saveNew = $state(false);
+  let newNickname = $state('');
   let naira = $state('');
   let network = $state('mtn');
   let busy = $state(false);
@@ -39,11 +42,17 @@
       recipient = null;
       someoneNew = false;
       naira = '';
+      saveNew = false;
+      newNickname = '';
+      newAccount = { account_number: '', bank_code: '' };
     }
   });
 
   onMount(async () => {
     [contacts, banks] = await Promise.all([api.beneficiaries(), api.banks()]);
+    // Coming from the Contacts page: start with that person chosen.
+    const chosen = contacts.find((c) => c.id === page.url.searchParams.get('to'));
+    if (chosen) pick(chosen);
   });
 
   function fail(e: unknown) {
@@ -79,6 +88,10 @@
     if (amountKobo <= 0) return say('Choose how much first.');
     busy = true;
     try {
+      if (tab === 'money' && recipient && someoneNew && saveNew && newNickname.trim()) {
+        const saved = await api.saveBeneficiary(newNickname.trim(), recipient.account_number, recipient.bank_code);
+        contacts = [...contacts.filter((c) => c.id !== saved.id), saved].sort((a, b) => a.nickname.localeCompare(b.nickname));
+      }
       const payment =
         tab === 'money' && recipient
           ? await api.createTransfer(recipient.account_number, recipient.bank_code, amountKobo)
@@ -121,7 +134,15 @@
 
   {#if tab === 'money'}
     <section class="card p-5" aria-labelledby="who-title">
-      <h2 id="who-title" class="mb-3 text-xl font-bold">1. Who are you paying?</h2>
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="who-title" class="text-xl font-bold">1. Who are you paying?</h2>
+        <a href="/contacts" class="flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 font-semibold text-primary">
+          <Icon name="contacts" size={20} /> Contacts
+        </a>
+      </div>
+      {#if !someoneNew && contacts.length === 0}
+        <p class="mb-3 text-muted">No saved contacts yet. Pay someone new below and tick "Save as a contact", or add people on the Contacts page.</p>
+      {/if}
       {#if recipient && !someoneNew}
         <div class="flex items-center gap-3 rounded-2xl bg-soft p-4">
           <span class="flex size-12 items-center justify-center rounded-full bg-primary text-on-primary"><Icon name="person" size={26} /></span>
@@ -182,6 +203,16 @@
             {#if checking}<p class="text-muted" role="status">Checking the name with the bank</p>{/if}
             {#if recipient}
               <p class="flex items-center gap-2 text-lg font-bold text-success" role="status"><Icon name="check" size={22} /> {recipient.account_name}</p>
+              <label class="flex min-h-12 items-center gap-3 text-lg font-semibold">
+                <input type="checkbox" bind:checked={saveNew} class="size-6 accent-[var(--color-primary)]" />
+                Save as a contact
+              </label>
+              {#if saveNew}
+                <label class="flex flex-col gap-1 font-semibold">
+                  Name you will say
+                  <input bind:value={newNickname} maxlength="64" placeholder="Mama Nkechi" class="min-h-14 rounded-xl border-2 border-line bg-card px-3 text-lg font-normal" />
+                </label>
+              {/if}
             {/if}
           </div>
         {/if}

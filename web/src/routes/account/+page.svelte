@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ApiError, type Account, type Bank, type Beneficiary, type Transaction } from '$lib/api';
+  import { type Account, type Beneficiary, type Transaction } from '$lib/api';
   import PageHeader from '$lib/components/PageHeader.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { session } from '$lib/session.svelte';
@@ -11,21 +11,15 @@
   let account = $state<Account | null>(null);
   let history = $state<Transaction[]>([]);
   let contacts = $state<Beneficiary[]>([]);
-  let banks = $state<Bank[]>([]);
   let showBalance = $state(false);
   let loading = $state(true);
-  let adding = $state(false);
-  let form = $state({ nickname: '', account_number: '', bank_code: '' });
-  let checkedName = $state('');
-  let formError = $state('');
 
   async function load() {
     try {
-      [account, history, contacts, banks] = await Promise.all([
+      [account, history, contacts] = await Promise.all([
         api.account(),
         api.transactions(20).then((r) => r.items),
-        api.beneficiaries(),
-        api.banks()
+        api.beneficiaries()
       ]);
     } finally {
       loading = false;
@@ -48,44 +42,9 @@
     say((await api.balance()).speech.text);
   }
 
-  async function checkName() {
-    checkedName = '';
-    formError = '';
-    if (form.account_number.length !== 10 || !form.bank_code) return;
-    try {
-      const result = await api.enquiry(form.account_number, form.bank_code);
-      checkedName = result.account_name;
-      say(`${result.account_name.toLowerCase()}, ${result.bank_name}.`);
-    } catch (error) {
-      formError = error instanceof ApiError ? (error.speech?.text ?? 'Account not found.') : 'Could not check the account.';
-      say(formError);
-    }
-  }
-
-  async function addContact(event: SubmitEvent) {
-    event.preventDefault();
-    try {
-      const saved = await api.saveBeneficiary(form.nickname, form.account_number, form.bank_code);
-      contacts = [...contacts.filter((c) => c.id !== saved.id), saved].sort((a, b) => a.nickname.localeCompare(b.nickname));
-      say(`${saved.nickname} saved. You can now say: send money to ${saved.nickname}.`);
-      form = { nickname: '', account_number: '', bank_code: '' };
-      checkedName = '';
-      adding = false;
-    } catch (error) {
-      formError = error instanceof ApiError ? (error.speech?.text ?? 'Could not save.') : 'Could not save.';
-      say(formError);
-    }
-  }
-
-  async function remove(contact: Beneficiary) {
-    if (!confirm(`Remove ${contact.nickname} from your contacts?`)) return;
-    await api.deleteBeneficiary(contact.id);
-    contacts = contacts.filter((c) => c.id !== contact.id);
-    say(`${contact.nickname} removed.`);
-  }
 </script>
 
-<PageHeader guide="account" title="Account" subtitle="Balance, history and contacts" />
+<PageHeader guide="account" title="Account" subtitle="Balance and history" />
 
 <div class="relative z-10 mx-auto -mt-10 flex max-w-xl flex-col gap-5 px-5">
   <section class="card overflow-hidden" aria-labelledby="balance-title">
@@ -136,73 +95,14 @@
     </ul>
   </section>
 
-  <section class="card p-5" aria-labelledby="contacts-title">
-    <div class="mb-3 flex items-center justify-between gap-3">
-      <h2 id="contacts-title" class="flex items-center gap-3 text-xl font-bold"><Icon name="contacts" size={24} class="text-primary" /> Contacts</h2>
-      {#if !adding}
-        <button type="button" class="flex min-h-11 items-center gap-1 rounded-full bg-primary px-4 font-semibold text-on-primary" onclick={() => (adding = true)}>
-          <Icon name="plus" size={20} /> Add
-        </button>
-      {/if}
-    </div>
-
-    {#if adding}
-      <form class="mb-4 flex flex-col gap-3 rounded-2xl bg-page p-4" onsubmit={addContact}>
-        <label class="flex flex-col gap-1 font-semibold">
-          Name to say
-          <input bind:value={form.nickname} required maxlength="64" placeholder="Mama Nkechi" class="min-h-12 rounded-xl border-2 border-line bg-card px-3 font-normal" />
-        </label>
-        <label class="flex flex-col gap-1 font-semibold">
-          Bank
-          <select bind:value={form.bank_code} required onchange={checkName} class="min-h-12 rounded-xl border-2 border-line bg-card px-3 font-normal">
-            <option value="" disabled>Choose a bank</option>
-            {#each banks as bank}<option value={bank.code}>{bank.name}</option>{/each}
-          </select>
-        </label>
-        <label class="flex flex-col gap-1 font-semibold">
-          Account number
-          <input
-            bind:value={form.account_number}
-            required
-            inputmode="numeric"
-            pattern={'[0-9]{10}'}
-            maxlength="10"
-            oninput={checkName}
-            placeholder="10 digits"
-            class="min-h-12 rounded-xl border-2 border-line bg-card px-3 font-normal tracking-wider"
-          />
-        </label>
-        {#if checkedName}
-          <p class="flex items-center gap-2 font-semibold text-success" role="status"><Icon name="check" size={20} /> {checkedName}</p>
-        {/if}
-        {#if formError}<p class="font-semibold text-danger" role="alert">{formError}</p>{/if}
-        <div class="grid grid-cols-2 gap-3">
-          <button type="button" class="min-h-12 rounded-full border-2 border-line font-semibold" onclick={() => (adding = false)}>Cancel</button>
-          <button type="submit" disabled={!checkedName} class="min-h-12 rounded-full bg-primary font-semibold text-on-primary disabled:opacity-50">Save</button>
-        </div>
-      </form>
-    {/if}
-
-    {#if !loading && contacts.length === 0}
-      <p class="text-muted">No saved contacts yet.</p>
-    {/if}
-    <ul class="flex flex-col divide-y divide-line">
-      {#each contacts as contact}
-        <li class="flex items-center gap-3 py-3">
-          <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-soft font-bold text-primary" aria-hidden="true">
-            {contact.nickname.charAt(0).toUpperCase()}
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block font-semibold">{contact.nickname}</span>
-            <span class="block truncate text-sm text-muted">{contact.account_name}, {contact.bank_name}</span>
-          </span>
-          <button type="button" class="flex size-11 items-center justify-center rounded-full text-muted" aria-label="Remove {contact.nickname}" onclick={() => remove(contact)}>
-            <Icon name="close" size={20} />
-          </button>
-        </li>
-      {/each}
-    </ul>
-  </section>
+  <a href="/contacts" class="card flex min-h-20 items-center gap-4 p-5">
+    <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-soft text-primary"><Icon name="contacts" size={26} /></span>
+    <span class="flex-1">
+      <span class="block text-lg font-semibold">Contacts</span>
+      <span class="block text-muted">{loading ? 'People you pay often' : `${contacts.length} saved. Add or remove people`}</span>
+    </span>
+    <Icon name="chevron" size={22} class="text-primary" />
+  </a>
 
   {#if account}
     <section class="card flex flex-col gap-3 p-5" aria-labelledby="details-title">
