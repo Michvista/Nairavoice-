@@ -13,7 +13,7 @@ fast and possible, even when the helper is in the room.
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from nairavoice import audit
@@ -22,7 +22,7 @@ from nairavoice.bank import AccountRef, BankAdapter
 from nairavoice.config import Settings
 from nairavoice.db import utcnow
 from nairavoice.errors import DailyLimitExceeded, DomainError, Forbidden, NotFound
-from nairavoice.models import Helper, HelperAction, HelperScope, PaymentStatus, User
+from nairavoice.models import Helper, HelperAction, HelperScope, Payment, PaymentStatus, User
 from nairavoice.payments.service import PaymentService, PendingPayment, start_of_day
 from nairavoice.security import normalise_phone
 
@@ -154,12 +154,23 @@ class HelperService:
         return pending
 
     def _helper_spent_today(self, helper: Helper) -> int:
+        """Approved requests today, plus pending ones that can still be approved.
+
+        A request that expired, was cancelled or failed no longer uses up the
+        helper's limit, even before anyone tries to confirm it.
+        """
+        now = utcnow()
         total = self.session.scalar(
-            select(func.coalesce(func.sum(HelperAction.amount_kobo), 0)).where(
+            select(func.coalesce(func.sum(HelperAction.amount_kobo), 0))
+            .join(Payment, Payment.id == HelperAction.payment_id)
+            .where(
                 HelperAction.helper_id == helper.id,
                 HelperAction.action == "request_transfer",
-                HelperAction.status.in_(["approved", PaymentStatus.PENDING.value]),
-                HelperAction.created_at >= start_of_day(utcnow()),
+                HelperAction.created_at >= start_of_day(now),
+                or_(
+                    Payment.status == PaymentStatus.COMPLETED,
+                    (Payment.status == PaymentStatus.PENDING) & (Payment.expires_at > now),
+                ),
             )
         )
         return int(total or 0)

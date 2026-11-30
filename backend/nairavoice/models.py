@@ -44,6 +44,8 @@ class User(Base):
     speak_amounts_without_earphones: Mapped[bool] = mapped_column(Boolean, default=False)
     pin_hash: Mapped[str | None] = mapped_column(String(255))
     failed_pin_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    # Lockouts in a row; each one is longer, and the third signs out.
+    pin_lockouts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
     second_confirm_limit_kobo: Mapped[int] = mapped_column(BigInteger)
     daily_limit_kobo: Mapped[int] = mapped_column(BigInteger)

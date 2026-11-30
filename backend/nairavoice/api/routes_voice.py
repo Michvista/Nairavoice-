@@ -22,7 +22,7 @@ from nairavoice.api.schemas import (
 from nairavoice.auth import service as auth
 from nairavoice.bank import BankAdapter
 from nairavoice.config import Settings
-from nairavoice.errors import RateLimited
+from nairavoice.errors import DomainError, RateLimited
 from nairavoice.intent import Intent, ParsedIntent, parse
 from nairavoice.models import Beneficiary, User
 from nairavoice.numbers.text import normalise
@@ -33,7 +33,25 @@ router = APIRouter(tags=["voice"])
 _bearer = HTTPBearer(auto_error=False)
 log = logging.getLogger("nairavoice.voice")
 
-MAX_AUDIO_BYTES = 512 * 1024  # about four minutes of 16 kHz Opus
+# About a minute of 16 kHz WAV (the web app's format), far more for Opus.
+MAX_AUDIO_BYTES = 2 * 1024 * 1024
+_listen_limit = RateLimiter(limit=30)
+
+
+class AudioTooLong(DomainError):
+    status_code = 413
+    code = "audio_too_long"
+    prompt = "audio_too_long"
+
+
+async def _read_audio(audio: UploadFile, user: User) -> bytes:
+    """Whole recordings only: an oversized one is refused, never cut."""
+    if not _listen_limit.allow(f"user:{user.id}"):
+        raise RateLimited()
+    data = await audio.read(MAX_AUDIO_BYTES + 1)
+    if len(data) > MAX_AUDIO_BYTES:
+        raise AudioTooLong()
+    return data
 
 
 def _matches(session, user: User, name: str) -> list[Beneficiary]:
@@ -116,12 +134,10 @@ async def transcribe(
     audio: Annotated[UploadFile, File(description="16 kHz mono Opus or WAV")],
     language: Annotated[Language | None, Form()] = None,
 ) -> TranscriptOut:
-    data = await audio.read(MAX_AUDIO_BYTES + 1)
+    data = await _read_audio(audio, user)
     lang = language or user.language
     # Providers block while they poll, so they run off the event loop.
-    result = await run_in_threadpool(
-        speech.transcribe, data[:MAX_AUDIO_BYTES], lang, audio.content_type or ""
-    )
+    result = await run_in_threadpool(speech.transcribe, data, lang, audio.content_type or "")
     return TranscriptOut(**result.__dict__)
 
 
@@ -182,10 +198,8 @@ async def voice_command(
     """
     lang = language or user.language
     started = time.perf_counter()
-    data = await audio.read(MAX_AUDIO_BYTES + 1)
-    transcript = await run_in_threadpool(
-        speech.transcribe, data[:MAX_AUDIO_BYTES], lang, audio.content_type or ""
-    )
+    data = await _read_audio(audio, user)
+    transcript = await run_in_threadpool(speech.transcribe, data, lang, audio.content_type or "")
     heard = time.perf_counter()
     result = interpret(session, bank, settings, user, transcript.text, lang)
     done = time.perf_counter()

@@ -20,7 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from nairavoice import audit
-from nairavoice.auth.pin import verify_pin
+from nairavoice.auth.pin import lock_user, verify_pin
 from nairavoice.bank import AccountRef, BankAdapter, NameEnquiry, TransferInstruction
 from nairavoice.config import Settings
 from nairavoice.db import utcnow
@@ -193,6 +193,9 @@ class PaymentService:
     def confirm(
         self, user: User, payment_id: str, pin: str, *, second_confirmation: bool = False
     ) -> Payment:
+        # Lock the user before the payment, always in that order, so limits
+        # are checked against every other confirm for this user.
+        lock_user(self.session, user)
         payment = self._locked_payment(user, payment_id)
         if payment.status == PaymentStatus.COMPLETED:
             return payment

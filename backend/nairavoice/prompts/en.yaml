@@ -33,6 +33,8 @@ prompts:
   transaction_credit: "{amount} from {counterparty}, {when}."
   pin_wrong: "Wrong PIN. {attempts_left} tries left."
   pin_locked: "Too many wrong PINs. Try again in {minutes} minutes."
+  pin_locked_sign_in: "Too many wrong PINs. For your safety, sign in again with a code by text message."
+  audio_too_long: "That was too long for me. Please say it in a shorter sentence."
   pin_not_set: "You have not set a PIN yet. Let us set one now."
   insufficient_funds: "Your balance is too low for this. Your balance is {balance}."
   daily_limit: "This is above your daily limit of {limit}. No money moved."
