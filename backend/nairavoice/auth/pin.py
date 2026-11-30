@@ -36,6 +36,9 @@ def set_pin(
     session: Session, user: User, pin: str, settings: Settings, current_pin: str | None
 ) -> None:
     if user.pin_hash is not None:
+        from nairavoice.demo import guard  # imported here: demo imports this module's callers
+
+        guard(user)  # the shared demo PIN is published and must keep working
         if current_pin is None:
             raise PinAlreadySet()
         verify_pin(session, user, current_pin, settings)

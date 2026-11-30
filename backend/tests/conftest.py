@@ -54,3 +54,14 @@ def demo(client: TestClient) -> dict[str, str]:
 @pytest.fixture
 def demo_pin() -> str:
     return DEMO_PIN
+
+
+OWNER_PHONE = "08055550001"
+
+
+@pytest.fixture
+def owner(client: TestClient) -> dict[str, str]:
+    """A tester's own account (not the shared demo): ₦50,000 and PIN 1357."""
+    headers = sign_in(client, OWNER_PHONE)
+    client.put("/v1/users/me/pin", json={"pin": DEMO_PIN}, headers=headers)
+    return headers

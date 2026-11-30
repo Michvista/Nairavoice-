@@ -61,7 +61,7 @@ def test_a_right_pin_resets_the_lockout_ladder(client: TestClient, demo: dict[st
         assert session.query(User).filter_by(phone=DEMO_PHONE).one().pin_lockouts == 0
 
 
-def test_expired_helper_requests_free_the_limit(client: TestClient, demo: dict[str, str]) -> None:
+def test_expired_helper_requests_free_the_limit(client: TestClient, owner: dict[str, str]) -> None:
     helper_id = client.post(
         "/v1/helpers",
         json={
@@ -71,7 +71,7 @@ def test_expired_helper_requests_free_the_limit(client: TestClient, demo: dict[s
             "scopes": ["request_transfer"],
             "pin": "1357",
         },
-        headers=demo,
+        headers=owner,
     ).json()["id"]
     tunde = sign_in(client, HELPER_PHONE)
     url = f"/v1/helping/{helper_id}/transfers"
@@ -137,3 +137,66 @@ def test_parallel_wrong_pins_are_all_counted(client: TestClient, demo: dict[str,
     # Exactly three wrong tries are allowed before the lock, however they arrive.
     assert codes.count(401) == 2
     assert codes.count(423) == 4
+
+
+def test_demo_account_cannot_be_spoiled(client: TestClient, demo: dict[str, str]) -> None:
+    assert (
+        client.put(
+            "/v1/users/me/pin", json={"pin": "4826", "current_pin": "1357"}, headers=demo
+        ).json()["code"]
+        == "demo_locked"
+    )
+    contact = client.get("/v1/beneficiaries", headers=demo).json()[0]
+    assert client.delete(f"/v1/beneficiaries/{contact['id']}", headers=demo).status_code == 403
+    helper = {
+        "name": "X",
+        "phone": HELPER_PHONE,
+        "daily_limit_kobo": 100_00,
+        "scopes": ["view_balance"],
+        "pin": "1357",
+    }
+    assert client.post("/v1/helpers", json=helper, headers=demo).status_code == 403
+
+
+def test_demo_account_resets(client: TestClient, demo: dict[str, str], settings) -> None:
+    from nairavoice.demo import reset_demo
+
+    _confirm(client, demo, _stage(client, demo, 5000))
+    client.post(
+        "/v1/beneficiaries",
+        json={"nickname": "Stranger", "account_number": "0698765432", "bank_code": "044"},
+        headers=demo,
+    )
+    assert client.get("/v1/accounts/me/balance", headers=demo).json()["balance_kobo"] == 11_500_00
+    with client.app.state.db.session() as session:
+        reset_demo(session, settings)
+    assert client.get("/v1/accounts/me/balance", headers=demo).json()["balance_kobo"] == 16_510_00
+    assert sorted(c["nickname"] for c in client.get("/v1/beneficiaries", headers=demo).json()) == [
+        "Bisi",
+        "Bisi",
+        "Mama Nkechi",
+    ]
+    with client.app.state.db.session() as session:
+        from sqlalchemy import func, select
+
+        from nairavoice.bank.sandbox_models import SandboxLedgerEntry
+
+        assert session.scalar(select(func.sum(SandboxLedgerEntry.amount_kobo))) == 0
+
+
+def test_stale_demo_resets_at_sign_in(client: TestClient, demo: dict[str, str]) -> None:
+    from nairavoice.models import AuditEvent
+
+    _confirm(client, demo, _stage(client, demo, 1000))
+    with client.app.state.db.session() as session:
+        for event in session.query(AuditEvent).filter_by(action="demo_reset"):
+            event.created_at = utcnow() - timedelta(hours=7)
+    again = sign_in(client, DEMO_PHONE)
+    assert client.get("/v1/accounts/me/balance", headers=again).json()["balance_kobo"] == 16_510_00
+
+
+def test_every_new_tester_gets_their_own_copy(client: TestClient) -> None:
+    mine = sign_in(client, "08077778888")
+    names = sorted(c["nickname"] for c in client.get("/v1/beneficiaries", headers=mine).json())
+    assert names == ["Bisi", "Bisi", "Mama Nkechi"]
+    assert client.get("/v1/accounts/me/balance", headers=mine).json()["balance_kobo"] == 50_000_00

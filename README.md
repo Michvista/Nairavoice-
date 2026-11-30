@@ -41,8 +41,12 @@ docker compose up
 
 * Web app: http://localhost:8000
 * Interactive API docs: http://localhost:8000/docs
-* Demo account: phone `08030000001`, PIN `1357`, balance ₦16,510, with two
-  saved contacts called Bisi and one called Mama Nkechi.
+* Easiest: sign in with **any Nigerian phone number**. You get your own
+  test account with ₦50,000 and the starter contacts (two called Bisi, one
+  Mama Nkechi), so nobody else can change it.
+* Shared demo account: phone `08030000001`, PIN `1357`, balance ₦16,510. It
+  resets itself every few hours, and its PIN, contacts and helper cannot be
+  changed.
 
 ### Try the demo journey from the terminal
 

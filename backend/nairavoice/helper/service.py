@@ -21,6 +21,7 @@ from nairavoice.auth.pin import verify_pin
 from nairavoice.bank import AccountRef, BankAdapter
 from nairavoice.config import Settings
 from nairavoice.db import utcnow
+from nairavoice.demo import guard
 from nairavoice.errors import DailyLimitExceeded, DomainError, Forbidden, NotFound
 from nairavoice.models import Helper, HelperAction, HelperScope, Payment, PaymentStatus, User
 from nairavoice.payments.service import PaymentService, PendingPayment, start_of_day
@@ -61,6 +62,7 @@ class HelperService:
         scopes: list[HelperScope],
         pin: str,
     ) -> Helper:
+        guard(user)
         verify_pin(self.session, user, pin, self.settings)
         phone = normalise_phone(raw_phone)
         if phone is None or phone == user.phone:

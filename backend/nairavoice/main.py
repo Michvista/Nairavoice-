@@ -25,7 +25,7 @@ from nairavoice.bank.flutterwave import FlutterwaveClient
 from nairavoice.bank.seed import seed_sandbox
 from nairavoice.config import Settings, get_settings
 from nairavoice.db import Database
-from nairavoice.demo import seed_demo_user
+from nairavoice.demo import reset_demo, seed_demo_user
 from nairavoice.errors import DomainError
 from nairavoice.notes import load_note_model
 from nairavoice.prompts import say, use_drafts
@@ -47,7 +47,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.seed_sandbox:
             with db.session() as session:
                 seed_sandbox(session)
-                seed_demo_user(session, settings)
+                # A fresh demo account on every start, however the last visitor left it.
+                if not seed_demo_user(session, settings):
+                    reset_demo(session, settings)
         app.state.db = db
         app.state.settings = settings
         app.state.speech = build_speech_provider(settings)

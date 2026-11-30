@@ -12,6 +12,7 @@ from nairavoice import audit
 from nairavoice.bank import BankAdapter
 from nairavoice.config import Settings
 from nairavoice.db import utcnow
+from nairavoice.demo import give_starter_contacts, is_demo, reset_demo_if_stale
 from nairavoice.errors import DomainError, RateLimited, Unauthorised
 from nairavoice.models import OtpChallenge, SessionToken, User
 from nairavoice.security import (
@@ -121,6 +122,10 @@ def verify_otp(
         session.add(user)
         session.flush()
         audit.record(session, actor=f"user:{user.id}", action="user_created", user_id=user.id)
+        if settings.seed_sandbox:
+            give_starter_contacts(session, user)
+    elif settings.seed_sandbox and is_demo(user):
+        reset_demo_if_stale(session, settings)
 
     token = new_session_token()
     session.add(

@@ -23,6 +23,7 @@ from nairavoice.api.schemas import (
 )
 from nairavoice.bank import AccountRef, BankAdapter
 from nairavoice.db import utcnow
+from nairavoice.demo import guard
 from nairavoice.errors import NotFound
 from nairavoice.models import Beneficiary, Helper, Payment, User
 from nairavoice.prompts import say
@@ -141,6 +142,7 @@ def delete_beneficiary(beneficiary_id: str, session: SessionDep, user: UserDep) 
     row = session.get(Beneficiary, beneficiary_id)
     if row is None or row.user_id != user.id:
         raise NotFound()
+    guard(user)
     session.delete(row)
 
 
