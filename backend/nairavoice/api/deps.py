@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from nairavoice.auth import service as auth
 from nairavoice.bank import BankAdapter
+from nairavoice.bank.flutterwave import FlutterwaveBank
 from nairavoice.bank.sandbox import SandboxBank
 from nairavoice.config import BankAdapterName, Settings
 from nairavoice.db import Database
@@ -42,10 +43,17 @@ SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
-def get_bank(session: SessionDep, settings: SettingsDep) -> BankAdapter:
+def get_bank(request: Request, session: SessionDep, settings: SettingsDep) -> BankAdapter:
     match settings.bank_adapter:
         case BankAdapterName.SANDBOX:
             return SandboxBank(session)
+        case BankAdapterName.FLUTTERWAVE:
+            return FlutterwaveBank(
+                session,
+                request.app.state.flutterwave,
+                opening_balance_kobo=settings.wallet_opening_balance_kobo,
+                bvn=settings.flutterwave_bvn,
+            )
 
 
 BankDep = Annotated[BankAdapter, Depends(get_bank)]

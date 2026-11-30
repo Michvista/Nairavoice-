@@ -11,9 +11,17 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from nairavoice import __version__
-from nairavoice.api import routes_auth, routes_money, routes_notes, routes_safety, routes_voice
+from nairavoice.api import (
+    routes_auth,
+    routes_money,
+    routes_notes,
+    routes_safety,
+    routes_voice,
+    routes_webhooks,
+)
 from nairavoice.api.presenters import money
 from nairavoice.api.schemas import ErrorOut, SpeechOut
+from nairavoice.bank.flutterwave import FlutterwaveClient
 from nairavoice.bank.seed import seed_sandbox
 from nairavoice.config import Settings, get_settings
 from nairavoice.db import Database
@@ -44,6 +52,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = settings
         app.state.speech = build_speech_provider(settings)
         app.state.notes = load_note_model(settings.note_model_path)
+        app.state.flutterwave = FlutterwaveClient(
+            settings.flutterwave_secret_key, settings.flutterwave_base_url
+        )
         yield
         db.engine.dispose()
 
@@ -83,7 +94,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "draft_prompts": settings.use_draft_prompts,
         }
 
-    for module in (routes_auth, routes_voice, routes_money, routes_safety, routes_notes):
+    for module in (
+        routes_auth,
+        routes_voice,
+        routes_money,
+        routes_safety,
+        routes_notes,
+        routes_webhooks,
+    ):
         app.include_router(module.router)
     if settings.web_dir:
         mount_web_app(app, Path(settings.web_dir))

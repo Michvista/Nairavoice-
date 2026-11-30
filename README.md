@@ -19,8 +19,10 @@ use alone, by voice, in English, Nigerian Pidgin, Yoruba, Hausa or Igbo.
 * **Bank App Auditor.** Scores an Android banking app for screen reader
   problems and tells developers how to fix them.
 
-Track 3, Accessible Financial Services. Built on a sandbox bank with a clean
-adapter so a real bank can plug in at pilot stage.
+Track 3, Accessible Financial Services. Each user has a NairaVoice wallet;
+payments to any Nigerian bank and top ups go through Flutterwave (test mode
+for the hackathon, see [docs/payments.md](docs/payments.md)). A built in
+sandbox bank is still available for offline demos.
 
 ![Architecture](docs/architecture.svg)
 

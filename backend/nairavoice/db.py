@@ -75,7 +75,7 @@ class Database:
     def create_all(self) -> None:
         # Importing registers every table on Base.metadata.
         from nairavoice import models  # noqa: F401
-        from nairavoice.bank import sandbox_models  # noqa: F401
+        from nairavoice.bank import flutterwave_models, sandbox_models  # noqa: F401
 
         Base.metadata.create_all(self.engine)
 

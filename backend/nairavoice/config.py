@@ -20,6 +20,7 @@ class SpeechProviderName(StrEnum):
 
 class BankAdapterName(StrEnum):
     SANDBOX = "sandbox"
+    FLUTTERWAVE = "flutterwave"
 
 
 class Settings(BaseSettings):
@@ -37,6 +38,18 @@ class Settings(BaseSettings):
 
     bank_adapter: BankAdapterName = BankAdapterName.SANDBOX
     seed_sandbox: bool = True
+
+    # Flutterwave (NV_BANK_ADAPTER=flutterwave). Test keys start FLWSECK_TEST.
+    flutterwave_secret_key: str | None = None
+    flutterwave_base_url: str = "https://api.flutterwave.com"
+    # The secret hash set in the Flutterwave dashboard under Webhooks.
+    flutterwave_webhook_hash: str | None = None
+    # BVN for permanent virtual accounts. Real users must give their own;
+    # in test mode any test BVN Flutterwave accepts.
+    flutterwave_bvn: str | None = None
+    # Test credit given to new wallets so testers can try payments at once.
+    # Set to 0 when real money is involved.
+    wallet_opening_balance_kobo: int = 50_000_00
 
     # Sandbox sign in. When true the OTP is returned in the response so judges
     # and testers can sign in without a real SMS gateway. Never true in a pilot.

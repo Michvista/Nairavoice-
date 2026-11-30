@@ -15,6 +15,16 @@ services:
           property: connectionString
       - key: NV_SEED_SANDBOX
         value: "true"
+      # Wallets with Flutterwave as the payment rails (docs/payments.md).
+      # Without a key, wallet to wallet payments still work.
+      - key: NV_BANK_ADAPTER
+        value: flutterwave
+      # Entered in the dashboard: your Flutterwave TEST secret key
+      # (starts FLWSECK_TEST) and the webhook secret hash you choose.
+      - key: NV_FLUTTERWAVE_SECRET_KEY
+        sync: false
+      - key: NV_FLUTTERWAVE_WEBHOOK_HASH
+        sync: false
       - key: NV_EXPOSE_SANDBOX_OTP
         value: "true"
       - key: NV_USE_DRAFT_PROMPTS

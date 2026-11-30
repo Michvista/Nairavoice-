@@ -28,6 +28,12 @@ language with `NV_SPEECH_VOICES`, for example `{"en": "umar", "yo": "idera"}`.
 Voices available: umar, osagie, mary, adaora, zainab, adam, idera, emma, wura,
 jude, chinenye and more (GET /api/v1/voices on YarnGPT lists them).
 
+### Real payment rails (Flutterwave test mode)
+
+The blueprint runs NairaVoice wallets with Flutterwave for payments to other
+banks. Add your Flutterwave test secret key and webhook hash in the
+Environment tab. Step by step: [payments.md](payments.md).
+
 ### Things to know about the free plan
 
 * The service sleeps after about 15 minutes without visits, and the next

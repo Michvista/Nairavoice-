@@ -1,7 +1,10 @@
 from alembic import context
 
 from nairavoice import models  # noqa: F401  registers app tables
-from nairavoice.bank import sandbox_models  # noqa: F401  registers sandbox tables
+from nairavoice.bank import (
+    flutterwave_models,  # noqa: F401  registers payment provider tables
+    sandbox_models,  # noqa: F401  registers sandbox tables
+)
 from nairavoice.config import get_settings
 from nairavoice.db import Base, make_engine
 

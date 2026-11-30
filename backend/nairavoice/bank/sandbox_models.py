@@ -45,7 +45,10 @@ class SandboxAccount(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     __table_args__ = (
-        CheckConstraint("balance_kobo >= 0", name="balance_not_negative"),
+        # Customer accounts can never go below zero. Internal settlement
+        # accounts can: one that stands for money held at a payment provider
+        # is negative by exactly what has been paid in through it.
+        CheckConstraint("balance_kobo >= 0 OR is_internal", name="balance_not_negative"),
         # Unique per bank, as NUBAN numbers are.
         UniqueConstraint("bank_code", "account_number"),
     )

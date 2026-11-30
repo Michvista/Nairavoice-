@@ -51,9 +51,20 @@ class TransferCancelled(DomainError):
 
 
 class SandboxBank:
-    def __init__(self, session: Session, *, open_accounts_on_demand: bool = True) -> None:
+    def __init__(
+        self,
+        session: Session,
+        *,
+        open_accounts_on_demand: bool = True,
+        new_account_bank: str = NEW_CUSTOMER_BANK,
+        new_account_name: str = "SANDBOX CUSTOMER",
+        opening_balance_kobo: int = NEW_CUSTOMER_OPENING_BALANCE_KOBO,
+    ) -> None:
         self._session = session
         self._open_on_demand = open_accounts_on_demand
+        self._new_bank = new_account_bank
+        self._new_name = new_account_name
+        self._opening = opening_balance_kobo
 
     # Lookups
 
@@ -96,7 +107,7 @@ class SandboxBank:
             number = "9" + "".join(secrets.choice("0123456789") for _ in range(9))
             exists = self._session.scalars(
                 select(SandboxAccount.id).where(
-                    SandboxAccount.bank_code == NEW_CUSTOMER_BANK,
+                    SandboxAccount.bank_code == self._new_bank,
                     SandboxAccount.account_number == number,
                 )
             ).first()
@@ -104,15 +115,109 @@ class SandboxBank:
                 break
         self._session.add(
             SandboxAccount(
-                bank_code=NEW_CUSTOMER_BANK,
+                bank_code=self._new_bank,
                 account_number=number,
-                account_name=f"SANDBOX CUSTOMER {phone[-4:]}",
+                account_name=f"{self._new_name} {phone[-4:]}",
                 owner_phone=phone,
-                balance_kobo=NEW_CUSTOMER_OPENING_BALANCE_KOBO,
+                balance_kobo=self._opening,
             )
         )
         self._session.flush()
-        return AccountRef(NEW_CUSTOMER_BANK, number)
+        return AccountRef(self._new_bank, number)
+
+    def has_account(self, ref: AccountRef) -> bool:
+        return (
+            self._session.scalars(
+                select(SandboxAccount.id).where(
+                    SandboxAccount.bank_code == ref.bank_code,
+                    SandboxAccount.account_number == ref.account_number,
+                    SandboxAccount.is_internal.is_(False),
+                )
+            ).first()
+            is not None
+        )
+
+    def ensure_internal(self, ref: AccountRef, name: str) -> None:
+        """Create an internal account (clearing, settlement) if it is missing."""
+        if self._session.scalars(
+            select(SandboxAccount.id).where(
+                SandboxAccount.bank_code == ref.bank_code,
+                SandboxAccount.account_number == ref.account_number,
+            )
+        ).first():
+            return
+        if self._session.get(SandboxBankRow, ref.bank_code) is None:
+            self._session.add(SandboxBankRow(code=ref.bank_code, name=INTERNAL_BANK.name))
+        self._session.add(
+            SandboxAccount(
+                bank_code=ref.bank_code,
+                account_number=ref.account_number,
+                account_name=name,
+                is_internal=True,
+            )
+        )
+        self._session.flush()
+
+    def ensure_bank(self, bank: Bank) -> None:
+        if self._session.get(SandboxBankRow, bank.code) is None:
+            self._session.add(SandboxBankRow(code=bank.code, name=bank.name))
+            self._session.flush()
+
+    def move(
+        self,
+        source: AccountRef,
+        destination: AccountRef,
+        amount_kobo: int,
+        *,
+        reference: str,
+        narration: str,
+        source_label: str | None = None,
+        destination_label: str | None = None,
+    ) -> int:
+        """Post one balanced pair of entries straight away. Returns the destination balance.
+
+        Used for deposits (settlement to wallet) and reversals of failed
+        payouts (clearing to wallet). Locks in a fixed order like transfers do.
+        """
+        if amount_kobo <= 0:
+            raise ValueError("amount must be positive")
+        src, dst = self._account(source), self._account(destination)
+        locked = {
+            a.id: a
+            for a in self._session.scalars(
+                select(SandboxAccount)
+                .where(SandboxAccount.id.in_(sorted({src.id, dst.id})))
+                .order_by(SandboxAccount.id)
+                .with_for_update()
+            )
+        }
+        src, dst = locked[src.id], locked[dst.id]
+        if not src.is_internal and src.balance_kobo < amount_kobo:
+            raise InsufficientFunds(balance_kobo=src.balance_kobo)
+        now = utcnow()
+        src.balance_kobo -= amount_kobo
+        self._entry(
+            src, reference, -amount_kobo, destination_label or dst.account_name, narration, now
+        )
+        dst.balance_kobo += amount_kobo
+        self._entry(dst, reference, amount_kobo, source_label or src.account_name, narration, now)
+        self._session.flush()
+        return dst.balance_kobo
+
+    def transfer_parties(self, reference: str) -> tuple[AccountRef, AccountRef, int, int]:
+        """Source, destination, amount and fee of a staged or posted transfer."""
+        transfer = self._session.get(SandboxTransfer, reference)
+        if transfer is None:
+            raise AccountNotFound(account=reference)
+        source = self._session.get(SandboxAccount, transfer.source_account_id)
+        destination = self._session.get(SandboxAccount, transfer.destination_account_id)
+        assert source is not None and destination is not None
+        return (
+            AccountRef(source.bank_code, source.account_number),
+            AccountRef(destination.bank_code, destination.account_number),
+            transfer.amount_kobo,
+            transfer.fee_kobo,
+        )
 
     def airtime_biller(self, network: str) -> AccountRef:
         try:

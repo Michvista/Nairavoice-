@@ -221,9 +221,12 @@
           <p class="text-muted">Transfer to {account.funding.account_number}, {account.funding.bank_name}.</p>
           {#if account.funding.note}<p class="mt-1 text-sm text-muted">{account.funding.note}</p>{/if}
         </div>
-      {:else}
-        <p class="text-sm text-muted">Sandbox account: the money is pretend.</p>
       {/if}
+      <p class="text-sm text-muted">
+        {account.provider === 'flutterwave'
+          ? 'NairaVoice wallet. Payments to other banks go through Flutterwave.'
+          : 'Sandbox account: the money is pretend.'}
+      </p>
     </section>
   {/if}
 </div>
