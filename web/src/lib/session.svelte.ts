@@ -1,6 +1,6 @@
 // One API client, voice and signed in user shared by every page.
 import { goto } from '$app/navigation';
-import { Api, type Health, type User } from './api';
+import { Api, type Health, type Payment, type User } from './api';
 import { Assistant, type Mode } from './assistant';
 import { buzz } from './voice';
 import { Voice } from './voice';
@@ -15,6 +15,8 @@ class Session {
   /** False until the browser lets the page make sound (after the first tap). */
   soundOn = $state(false);
   mode = $state<Mode>({ kind: 'idle' });
+  /** The last finished payment, shown on screen until dismissed. */
+  receipt = $state<Payment | null>(null);
   /** Count mode for Naira Eye, set when the user asks to count money. */
   countMode = $state(false);
   private started = false;
@@ -24,6 +26,7 @@ class Session {
     {
       say: (text) => this.say(text),
       buzz: (kind) => (kind === 'success' ? buzz.success() : buzz.error()),
+      done: (payment) => (this.receipt = payment),
       open: (panel) => {
         this.countMode = panel === 'count';
         goto(panel === 'scam' ? '/scam' : '/eye');

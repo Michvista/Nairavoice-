@@ -33,7 +33,8 @@ function setup(second = false) {
   const spoken: string[] = [];
   const panels: Panel[] = [];
   const payment = (status: string, text: string): Payment => ({
-    id: 'p1', kind: 'transfer', status, amount_kobo: 200_000, destination_name: 'BISI ADEYEMI',
+    id: 'p1', kind: 'transfer', status, amount_kobo: 200_000, fee_kobo: 1000, destination_name: 'BISI ADEYEMI',
+    destination_bank_name: 'GTBank', destination_account_number: '0234567891', is_new_recipient: false,
     requires_second_confirm: second, requested_by_helper: false, balance_after_kobo: null,
     speech: speech(text), second_confirm_speech: second ? speech('Above your limit. Say yes to continue.') : null
   });
@@ -124,6 +125,49 @@ describe('assistant', () => {
     await say('Count my money', intent('count_money'));
     await say('Is this message real', intent('check_message'));
     expect(panels).toEqual(['naira_eye', 'count', 'scam']);
+  });
+});
+
+describe('a new request while a question is open', () => {
+  it('drops the earphone question and runs the new command', async () => {
+    const { assistant, calls, say } = setup();
+    await say("What's my balance", intent('check_balance'));
+    expect(assistant.mode.kind).toBe('speak_aloud');
+    await say('Send two thousand to Bisi', intent('send_money', { amount: 200_000, recipient_matches: [BISI_A] }));
+    expect(calls.at(-1)).toBe('transfer:0234567891:200000');
+    expect(assistant.mode.kind).toBe('enter_pin');
+  });
+
+  it('cancels a staged payment before running something else', async () => {
+    const { assistant, calls, say } = setup(true);
+    await say('Send 50k to Bisi', intent('send_money', { amount: 5_000_000, recipient_matches: [BISI_A] }));
+    expect(assistant.mode.kind).toBe('second_confirm');
+    assistant.aloudAllowed = true;
+    await say("What's my balance", intent('check_balance'));
+    expect(calls).toContain('cancel:p1');
+    expect(calls.at(-1)).toBe('balance');
+  });
+
+  it('still reads yes, a name or an offered amount as the answer', async () => {
+    const { assistant, calls, say } = setup();
+    await say('Send one fifty to Bisi', intent('send_money', { candidates: [15_000, 15_000_000], recipient_matches: [BISI_A], speech: speech('Which?', 'ask_amount_ambiguous') }));
+    await say('send one hundred and fifty thousand', intent('send_money', { amount: 15_000_000 }));
+    expect(calls.at(-1)).toBe('transfer:0234567891:15000000');
+    expect(assistant.mode.kind).toBe('enter_pin');
+  });
+
+  it('asks which amount when a sentence has several', async () => {
+    const { assistant, say } = setup();
+    await say('I have 5 friends, send 500 to Bisi', intent('send_money', { candidates: [500, 50_000], recipient_matches: [BISI_A], speech: speech('Which one?', 'ask_amount_several') }));
+    expect(assistant.mode.kind).toBe('choose_amount');
+  });
+
+  it('accepts yes and no by tap', async () => {
+    const { assistant, calls, say } = setup(true);
+    await say('Send 50k to Bisi', intent('send_money', { amount: 5_000_000, recipient_matches: [BISI_A] }));
+    await assistant.answerTap(true);
+    expect(assistant.mode).toMatchObject({ kind: 'enter_pin', second: true });
+    expect(calls.filter((c) => c.startsWith('cancel'))).toEqual([]);
   });
 });
 

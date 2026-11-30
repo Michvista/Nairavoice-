@@ -41,7 +41,11 @@ export type Payment = {
   kind: string;
   status: string;
   amount_kobo: number;
+  fee_kobo: number;
   destination_name: string;
+  destination_bank_name: string;
+  destination_account_number: string;
+  is_new_recipient: boolean;
   requires_second_confirm: boolean;
   requested_by_helper: boolean;
   balance_after_kobo: number | null;

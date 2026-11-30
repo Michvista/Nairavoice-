@@ -173,6 +173,15 @@ class Assistant(
             "cancel" -> return cancelInline()
             "repeat" -> return repeat()
         }
+        // A clear new request while a question is open wins over waiting:
+        // drop the question (cancelling any staged payment) and do the new
+        // thing. Yes, no, a chosen name or an offered amount still answer it.
+        val open = mode
+        if (open != Mode.Idle && open !is Mode.EnterPin && isNewRequest(open, text, result)) {
+            pendingPayment()?.let { runCatching { api.cancel(it.id) } }
+            setMode(Mode.Idle)
+            return dispatch(result, confirmed = false)
+        }
         when (val current = mode) {
             is Mode.ChooseAmount -> chooseAmount(current, text, result)
             is Mode.ChooseRecipient -> chooseRecipient(current, text)
@@ -190,6 +199,20 @@ class Assistant(
             is Mode.EnterPin -> say(prompts.text(Prompt.ENTER_PIN))
             Mode.Idle -> dispatch(result, confirmed = false)
         }
+    }
+
+    private fun isNewRequest(
+        open: Mode,
+        text: String,
+        result: IntentResult,
+    ): Boolean {
+        if (result.intent in setOf("unknown", "cancel", "repeat") || result.confidence < 0.7) return false
+        if (YesNo.read(text) != null) return false
+        if (open is Mode.HelperPhone || open is Mode.HelperName || open is Mode.HelperLimit) return false
+        val spoken = result.slots.amountKobo
+        if (open is Mode.ChooseAmount && spoken != null && spoken in open.result.slots.amountCandidatesKobo) return false
+        if (open is Mode.Menu && Regex("\\b(one|two|three|1|2|3)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)) return false
+        return true
     }
 
     private suspend fun dispatch(
@@ -224,7 +247,7 @@ class Assistant(
     private suspend fun sendMoney(result: IntentResult) {
         val speech = result.speech
         when (speech?.key) {
-            "ask_amount_ambiguous" -> {
+            "ask_amount_ambiguous", "ask_amount_several" -> {
                 setMode(Mode.ChooseAmount(result))
                 return say(speech)
             }

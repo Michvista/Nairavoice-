@@ -140,6 +140,7 @@ def payment_out(
         fee_kobo=payment.fee_kobo,
         destination_name=payment.destination_name,
         destination_bank_code=payment.destination_bank_code,
+        destination_bank_name=bank_name,
         destination_account_number=payment.destination_account_number,
         is_new_recipient=payment.is_new_recipient,
         requires_second_confirm=payment.requires_second_confirm,

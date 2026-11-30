@@ -4,7 +4,7 @@ import type { IconName } from './icons/Icon.svelte';
 
 export type GuideStep = { icon: IconName; title: string; body: string; examples?: string[] };
 export type Guide = { title: string; steps: GuideStep[] };
-export type GuideKey = 'home' | 'account' | 'eye' | 'scam' | 'settings';
+export type GuideKey = 'home' | 'send' | 'account' | 'eye' | 'scam' | 'settings';
 
 export const GUIDES: Record<GuideKey, Guide> = {
   home: {
@@ -30,6 +30,31 @@ export const GUIDES: Record<GuideKey, Guide> = {
         icon: 'balance',
         title: 'Quick actions',
         body: 'Tap Balance, Send money, Airtime or History if you prefer. Say "repeat" to hear the last thing again, or "help" for a numbered menu.'
+      }
+    ]
+  },
+  send: {
+    title: 'How Send works',
+    steps: [
+      {
+        icon: 'person',
+        title: 'Choose who',
+        body: 'Pick a saved contact, or tap Someone new and enter the bank and account number. NairaVoice checks the name with the bank and reads it to you.'
+      },
+      {
+        icon: 'naira',
+        title: 'Choose how much',
+        body: 'Tap an amount or type your own. It is shown in words too, so you can be sure it is right.'
+      },
+      {
+        icon: 'lock',
+        title: 'Review, then your PIN',
+        body: 'The review shows the name, bank, amount and fee in large text, and reads them aloud. Nothing moves until you enter your PIN. Spoken requests use the same review.'
+      },
+      {
+        icon: 'airtime',
+        title: 'Airtime',
+        body: 'Choose Airtime at the top, pick your network and amount, then review and approve the same way.'
       }
     ]
   },

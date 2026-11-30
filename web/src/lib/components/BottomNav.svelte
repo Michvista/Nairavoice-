@@ -4,17 +4,17 @@
 
   const items: { href: string; label: string; icon: IconName }[] = [
     { href: '/', label: 'Home', icon: 'home' },
+    { href: '/send', label: 'Send', icon: 'send' },
     { href: '/account', label: 'Account', icon: 'wallet' },
     { href: '/eye', label: 'Naira Eye', icon: 'eye' },
-    { href: '/scam', label: 'Scam Guard', icon: 'shield' },
-    { href: '/settings', label: 'Settings', icon: 'settings' }
+    { href: '/more', label: 'More', icon: 'settings' }
   ];
 </script>
 
 <nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">
   <ul class="mx-auto grid max-w-xl grid-cols-5">
     {#each items as item}
-      {@const current = page.url.pathname === item.href}
+      {@const current = item.href === '/more' ? ['/more', '/scam', '/settings', '/help'].includes(page.url.pathname) : page.url.pathname === item.href}
       <li>
         <a
           href={item.href}

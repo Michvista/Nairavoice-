@@ -3,6 +3,7 @@
   import BottomNav from '$lib/components/BottomNav.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import Onboarding from '$lib/components/Onboarding.svelte';
+  import ReviewScreen from '$lib/components/ReviewScreen.svelte';
   import { prefs } from '$lib/prefs.svelte';
   import { session } from '$lib/session.svelte';
   import { onMount } from 'svelte';
@@ -30,9 +31,10 @@
 </script>
 
 {#if session.ready && !session.soundOn}
+  <!-- Above the bottom bar, so it never hides the header or its buttons. -->
   <button
     type="button"
-    class="fixed inset-x-4 top-3 z-50 mx-auto flex min-h-14 max-w-md items-center justify-center gap-3 rounded-full bg-ink px-6 text-lg font-semibold text-page shadow-lg"
+    class="fixed inset-x-4 bottom-24 z-30 mx-auto flex min-h-14 max-w-md items-center justify-center gap-3 rounded-full bg-ink px-6 text-lg font-semibold text-page shadow-lg"
     onclick={unlockSound}
   >
     <Icon name="speaker" size={26} /> Tap to turn on sound
@@ -46,6 +48,9 @@
   <main class="flex min-h-dvh items-center justify-center text-xl font-semibold text-muted">Loading</main>
 {:else if !session.user || !session.user.pin_set}
   <Onboarding />
+{:else if ['enter_pin', 'second_confirm', 'approve_helper'].includes(session.mode.kind)}
+  <!-- One review step for every payment, however it was started. -->
+  <ReviewScreen />
 {:else}
   <main class="min-h-dvh pb-28">
     {@render children()}

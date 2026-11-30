@@ -218,6 +218,44 @@ class AssistantTest {
         }
 
     @Test
+    fun aNewCommandOverridesThePendingQuestion() =
+        runTest {
+            earphonesIn = false
+            say("What's my balance", intent("check_balance"))
+            assertTrue(assistant.mode is Mode.SpeakAloud)
+            say("Send 2k to Bisi", intent("send_money", amount = 200_000, matches = listOf(BISI_ADEYEMI)))
+            assertEquals("transfer:0234567891:200000", api.calls.last())
+            assertTrue(assistant.mode is Mode.EnterPin)
+        }
+
+    @Test
+    fun aNewCommandCancelsAStagedPayment() =
+        runTest {
+            api.secondConfirm = true
+            say("Send 50k to Bisi", intent("send_money", amount = 5_000_000, matches = listOf(BISI_ADEYEMI)))
+            say("Is this message real?", intent("check_message"))
+            assertTrue(api.calls.contains("cancel:p1"))
+            assertEquals("check:Send your BVN", api.calls.last())
+        }
+
+    @Test
+    fun severalAmountsAreAsked() =
+        runTest {
+            say(
+                "I have 5 friends, send 500 to Bisi",
+                intent(
+                    "send_money",
+                    candidates = listOf(500, 50_000),
+                    matches = listOf(BISI_ADEYEMI),
+                    speech = speech("Which one?", "ask_amount_several"),
+                ),
+            )
+            assertTrue(assistant.mode is Mode.ChooseAmount)
+            say("five hundred naira", intent("unknown", amount = 50_000))
+            assertEquals("transfer:0234567891:50000", api.calls.last())
+        }
+
+    @Test
     fun repeatSaysTheLastThingAgain() =
         runTest {
             say("What's my balance", intent("check_balance"))

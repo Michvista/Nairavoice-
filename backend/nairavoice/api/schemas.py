@@ -235,6 +235,7 @@ class PaymentOut(BaseModel):
     fee_kobo: int
     destination_name: str
     destination_bank_code: str
+    destination_bank_name: str
     destination_account_number: str
     is_new_recipient: bool
     requires_second_confirm: bool

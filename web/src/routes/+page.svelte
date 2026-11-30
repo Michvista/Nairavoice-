@@ -2,9 +2,10 @@
   import { goto } from '$app/navigation';
   import { ApiError, OfflineError } from '$lib/api';
   import PageHeader from '$lib/components/PageHeader.svelte';
-  import PinPad from '$lib/components/PinPad.svelte';
+  import Receipt from '$lib/components/Receipt.svelte';
+  import { formatNaira } from '$lib/words';
   import Talk from '$lib/components/Talk.svelte';
-  import Icon, { type IconName } from '$lib/icons/Icon.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import { session } from '$lib/session.svelte';
   import { toPaddedWav } from '$lib/audio';
   import { prefs } from '$lib/prefs.svelte';
@@ -141,96 +142,80 @@
     else if (event.key === 'Escape') assistant.cancel();
   }
 
-  const actions: { icon: IconName; label: string; run: () => void }[] = [
-    { icon: 'balance', label: 'Balance', run: () => run("What's my balance") },
-    { icon: 'send', label: 'Send money', run: () => say('Tap the big button and say who and how much. For example: send two thousand to Bisi.') },
-    { icon: 'airtime', label: 'Airtime', run: () => say('Tap the big button and say how much airtime. For example: buy five hundred airtime.') },
-    { icon: 'repeat', label: 'History', run: () => run('Read my last five transactions') }
-  ];
+  let balance = $state<number | null>(null);
+  let showBalance = $state(false);
+
+  async function toggleBalance() {
+    showBalance = !showBalance;
+    if (showBalance) balance = (await api.account()).balance_kobo;
+  }
+
+  // Keep the balance card current after a payment.
+  $effect(() => {
+    if (session.receipt?.balance_after_kobo != null) balance = session.receipt.balance_after_kobo;
+  });
+
 </script>
 
 <svelte:window {onkeydown} />
 
-{#if session.mode.kind === 'enter_pin'}
-  <div class="mx-auto max-w-xl px-5 pt-8">
-    <p class="card mb-6 p-5 text-lg font-medium leading-relaxed">{session.caption}</p>
-    <PinPad title="Enter your PIN" hint="Your PIN is never spoken or shown." oncomplete={(pin) => assistant.pin(pin)} oncancel={() => assistant.cancel()} />
-  </div>
-{:else}
-  <PageHeader guide="home" title={greeting} subtitle="What would you like to do?" />
+<PageHeader guide="home" title={greeting} subtitle="Tap the button and say what you need" />
 
-  <div class="relative z-10 mx-auto -mt-10 flex max-w-xl flex-col gap-5 px-5">
-    <section class="card relative p-5" aria-label="NairaVoice said">
-      <p class="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-primary">
-        <Icon name="speaker" size={18} /> NairaVoice
-      </p>
-      <p class="text-xl font-medium leading-relaxed">{session.caption}</p>
-      <div class="mt-3 flex gap-2">
-        <button type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-soft px-4 font-semibold text-primary" onclick={() => assistant.repeat()}>
-          <Icon name="repeat" size={20} /> Repeat
-        </button>
-        {#if session.mode.kind !== 'idle'}
-          <button type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-soft px-4 font-semibold text-primary" onclick={() => assistant.cancel()}>
-            <Icon name="close" size={20} /> Cancel
-          </button>
-        {/if}
-      </div>
-    </section>
+<div class="relative z-10 mx-auto -mt-10 flex max-w-xl flex-col gap-5 px-5">
+  <Receipt />
 
-    {#if mock || draft}
-      <p class="rounded-2xl bg-soft px-4 py-3 text-muted">
-        {#if mock && hearing === 'browser'}Demo mode: your phone listens and speaks. Add a YarnGPT key for Nigerian voices.{/if}
-        {#if mock && hearing === 'typing'}Demo mode: this browser cannot listen, so type instead.{/if}
-        {#if draft}Replies in this language are unreviewed drafts.{/if}
-      </p>
-    {/if}
-
-    <section class="card flex flex-col items-center gap-4 px-5 py-8">
-      <Talk {recording} {busy} {heard} onstart={startTalking} onstop={stopTalking} />
-      {#if typing}
-        <form class="flex w-full gap-2" onsubmit={sendTyped}>
-          <label for="typed" class="sr-only">Type what you want to say</label>
-          <input
-            id="typed"
-            bind:value={typed}
-            autocomplete="off"
-            placeholder="Send two thousand to Bisi"
-            class="min-h-14 min-w-0 flex-1 rounded-full border-2 border-line bg-page px-5 text-lg placeholder:text-muted focus:border-primary"
-          />
-          <button type="submit" disabled={busy} class="min-h-14 rounded-full bg-primary px-6 text-lg font-semibold text-on-primary">Send</button>
-        </form>
-      {:else}
-        <button type="button" class="flex min-h-11 items-center gap-2 font-semibold text-primary" onclick={() => (typing = true)}>
-          <Icon name="keyboard" size={22} /> Type instead
+  <section class="card p-5" aria-label="NairaVoice said">
+    <p class="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-primary">
+      <Icon name="speaker" size={18} /> NairaVoice
+    </p>
+    <p class="text-xl font-medium leading-relaxed">{session.caption}</p>
+    <div class="mt-3 flex gap-2">
+      <button type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-soft px-4 font-semibold text-primary" onclick={() => assistant.repeat()}>
+        <Icon name="repeat" size={20} /> Repeat
+      </button>
+      {#if session.mode.kind !== 'idle'}
+        <button type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-soft px-4 font-semibold text-primary" onclick={() => assistant.cancel()}>
+          <Icon name="close" size={20} /> Cancel
         </button>
       {/if}
-    </section>
-
-    <section aria-labelledby="actions-title">
-      <h2 id="actions-title" class="mb-3 text-lg font-semibold">Quick actions</h2>
-      <div class="grid grid-cols-4 gap-3">
-        {#each actions as action}
-          <button type="button" class="flex flex-col items-center gap-2 text-sm font-semibold" onclick={action.run}>
-            <span class="flex size-16 items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_rgb(61_47_217/0.25)]">
-              <Icon name={action.icon} size={30} />
-            </span>
-            {action.label}
-          </button>
-        {/each}
+    </div>
+    {#if session.mode.kind === 'speak_aloud' || session.mode.kind === 'confirm_intent'}
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <button type="button" class="min-h-14 rounded-full border-2 border-line text-lg font-semibold" onclick={() => assistant.answerTap(false)}>No</button>
+        <button type="button" class="min-h-14 rounded-full bg-primary text-lg font-semibold text-on-primary" onclick={() => assistant.answerTap(true)}>Yes</button>
       </div>
-    </section>
+    {/if}
+  </section>
 
-    <section class="grid grid-cols-2 gap-3">
-      <a href="/eye" class="card flex flex-col gap-3 p-4">
-        <span class="flex size-12 items-center justify-center rounded-full bg-soft text-primary"><Icon name="eye" size={28} /></span>
-        <span class="text-lg font-semibold leading-tight">Naira Eye</span>
-        <span class="text-sm text-muted">Point the camera at a note</span>
-      </a>
-      <a href="/scam" class="card flex flex-col gap-3 p-4">
-        <span class="flex size-12 items-center justify-center rounded-full bg-soft text-primary"><Icon name="shield" size={28} /></span>
-        <span class="text-lg font-semibold leading-tight">Scam Guard</span>
-        <span class="text-sm text-muted">Check a message before you reply</span>
-      </a>
-    </section>
-  </div>
-{/if}
+  <section class="card flex flex-col items-center gap-4 px-5 py-8">
+    <Talk {recording} {busy} {heard} onstart={startTalking} onstop={stopTalking} />
+    {#if typing}
+      <form class="flex w-full gap-2" onsubmit={sendTyped}>
+        <label for="typed" class="sr-only">Type what you want to say</label>
+        <input
+          id="typed"
+          bind:value={typed}
+          autocomplete="off"
+          placeholder="Send two thousand to Bisi"
+          class="min-h-14 min-w-0 flex-1 rounded-full border-2 border-line bg-page px-5 text-lg placeholder:text-muted focus:border-primary"
+        />
+        <button type="submit" disabled={busy} class="min-h-14 rounded-full bg-primary px-6 text-lg font-semibold text-on-primary">Send</button>
+      </form>
+    {:else}
+      <button type="button" class="flex min-h-11 items-center gap-2 font-semibold text-primary" onclick={() => (typing = true)}>
+        <Icon name="keyboard" size={22} /> Type instead
+      </button>
+    {/if}
+  </section>
+
+  <button type="button" class="card flex items-center gap-4 p-5 text-left" aria-expanded={showBalance} onclick={toggleBalance}>
+    <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-soft text-primary"><Icon name="wallet" size={26} /></span>
+    <span class="flex-1">
+      <span class="block text-sm font-semibold uppercase tracking-wide text-muted">Balance</span>
+      <span class="block text-2xl font-bold" aria-live="polite">
+        {#if showBalance && balance !== null}{formatNaira(balance)}{:else}<span aria-label="Hidden. Tap to show.">₦ • • • • •</span>{/if}
+      </span>
+    </span>
+    <span class="font-semibold text-primary">{showBalance ? 'Hide' : 'Show'}</span>
+  </button>
+</div>

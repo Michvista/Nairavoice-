@@ -34,7 +34,12 @@ export interface Output {
   say(text: string): void;
   buzz(kind: 'success' | 'error'): void;
   open(panel: Panel): void;
+  /** A payment finished: show it on screen as well as saying it. */
+  done?(payment: Payment): void;
 }
+
+/** Intents that are a fresh request, not an answer to the current question. */
+const ANSWER_INTENTS = new Set(['unknown', 'cancel', 'repeat']);
 
 export const PHRASES = {
   cancelled: 'Cancelled. No money moved.',
@@ -87,6 +92,14 @@ export class Assistant {
     this.onChange();
   }
 
+  /** Yes or No pressed on screen, for the same questions that accept a spoken answer. */
+  async answerTap(yes: boolean) {
+    await this.guarded(() => this.handle(yes ? 'yes' : 'no', {
+      intent: 'unknown', confidence: 0, slots: { amount_kobo: null, amount_candidates_kobo: [], recipient: null, account_number: null, bank_code: null, network: null, phone: null, count: null },
+      missing_slots: [], needs_pin: false, recipient_matches: [], speech: null
+    }));
+  }
+
   repeat() {
     if (this.lastSpoken) this.out.say(this.lastSpoken);
   }
@@ -120,6 +133,7 @@ export class Assistant {
       const done = await this.api.confirm(payment.id, pin, second);
       this.set({ kind: 'idle' });
       this.out.buzz('success');
+      this.out.done?.(done);
       this.say(done.speech);
     });
   }
@@ -153,6 +167,15 @@ export class Assistant {
     if (result.intent === 'cancel') return this.cancelNow();
     if (result.intent === 'repeat') return this.repeat();
     const m = this.mode;
+    // While a question is open, a clear new request wins over waiting: drop
+    // the question (cancelling any staged payment) and do the new thing.
+    // Yes, no, a chosen name or a chosen amount are still read as answers.
+    if (m.kind !== 'idle' && m.kind !== 'enter_pin' && this.isNewRequest(m, text, result)) {
+      const payment = this.pendingPayment();
+      if (payment) await this.api.cancel(payment.id).catch(() => undefined);
+      this.set({ kind: 'idle' });
+      return this.dispatch(result, false);
+    }
     switch (m.kind) {
       case 'choose_amount':
         return this.chooseAmount(m.result, text, result);
@@ -182,6 +205,21 @@ export class Assistant {
       default:
         return this.dispatch(result, false);
     }
+  }
+
+  private isNewRequest(m: Mode, text: string, result: IntentResult): boolean {
+    if (ANSWER_INTENTS.has(result.intent) || result.confidence < 0.7) return false;
+    if (yesNo(text) !== null) return false;
+    if (m.kind === 'choose_amount' && result.slots.amount_kobo !== null && m.result.slots.amount_candidates_kobo.includes(result.slots.amount_kobo)) {
+      return false;
+    }
+    if (m.kind === 'menu' && /\b(one|two|three|1|2|3)\b/i.test(text)) return false;
+    return true;
+  }
+
+  /** Start the read back and PIN step for a payment made on the Send screen. */
+  review(payment: Payment) {
+    this.startPayment(payment);
   }
 
   private async cancelNow() {
@@ -234,7 +272,7 @@ export class Assistant {
 
   private async sendMoney(result: IntentResult) {
     const speech = result.speech;
-    if (speech?.key === 'ask_amount_ambiguous') {
+    if (speech?.key === 'ask_amount_ambiguous' || speech?.key === 'ask_amount_several') {
       this.set({ kind: 'choose_amount', result });
       return this.say(speech);
     }
