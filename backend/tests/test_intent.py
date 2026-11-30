@@ -94,3 +94,57 @@ def test_gibberish_is_unknown() -> None:
     result = parse("the weather is nice")
     assert result.intent == Intent.UNKNOWN
     assert result.follow_up == "not_understood"
+
+
+# Regression cases from the November code review.
+
+
+@pytest.mark.parametrize(
+    ("phrase", "options"),
+    [
+        ("I have 5 friends, send 500 to Bisi", [5_00, 500_00]),
+        ("Send money to my 2 kids, 500 each", [2_00, 500_00]),
+        ("Send 2000 to Bisi and 500 to Tunde", [2_000_00, 500_00]),
+    ],
+)
+def test_several_amounts_are_asked_never_picked(phrase: str, options: list[int]) -> None:
+    result = parse(phrase)
+    assert result.intent == Intent.SEND_MONEY
+    assert result.slots.amount_kobo is None
+    assert result.slots.amount_candidates_kobo == options
+    assert result.follow_up == "ask_amount_several"
+
+
+def test_one_amount_said_with_naira_is_the_amount() -> None:
+    result = parse("I have 5 friends, send 500 naira to Bisi")
+    assert result.slots.amount_kobo == 500_00
+    assert result.follow_up is None
+
+
+@pytest.mark.parametrize(
+    ("lang", "phrase"),
+    [
+        ("en", "Don't send money to Bisi"),
+        ("en", "Do not pay Tunde"),
+        ("en", "Never send anything to that number"),
+        ("pcm", "Abeg no send am again"),
+        ("pcm", "Make you no send the money"),
+    ],
+)
+def test_negatives_cancel_and_never_start_a_payment(lang: str, phrase: str) -> None:
+    result = parse(phrase, lang)
+    assert result.intent == Intent.CANCEL
+    assert not result.needs_pin
+
+
+@pytest.mark.parametrize(
+    ("lang", "phrase"),
+    [
+        ("pcm", "Who send me money?"),
+        ("en", "How much did I send to Bisi?"),
+        ("en", "Did my salary pay?"),
+        ("en", "Have I received the money from Tunde?"),
+    ],
+)
+def test_questions_about_past_money_go_to_history(lang: str, phrase: str) -> None:
+    assert parse(phrase, lang).intent == Intent.LAST_TRANSACTIONS

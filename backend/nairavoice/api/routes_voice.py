@@ -48,6 +48,9 @@ def _matches(session, user: User, name: str) -> list[Beneficiary]:
 
 def _follow_up_speech(lang: str, parsed: ParsedIntent, matches: list[Beneficiary], names: dict):
     slots = parsed.slots
+    if parsed.follow_up == "ask_amount_several":
+        options = ", or ".join(money(v) for v in slots.amount_candidates_kobo[:3])
+        return say(lang, "ask_amount_several", options=options)
     if parsed.follow_up == "ask_amount_ambiguous":
         a, b = slots.amount_candidates_kobo[:2]
         return say(lang, "ask_amount_ambiguous", option_a=money(a), option_b=money(b))

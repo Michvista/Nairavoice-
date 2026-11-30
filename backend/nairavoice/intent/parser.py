@@ -90,13 +90,9 @@ def _strip_phrases(words: list[str], phrases: Iterable[str]) -> list[str]:
 
 
 def _extract_recipient(
-    words: list[str], amount_span: tuple[int, int] | None, bank_name: str | None, lang: str
+    words: list[str], amount_spans: tuple[tuple[int, int], ...], bank_name: str | None, lang: str
 ) -> str | None:
-    kept = [
-        w
-        for i, w in enumerate(words)
-        if not amount_span or not amount_span[0] <= i < amount_span[1]
-    ]
+    kept = [w for i, w in enumerate(words) if not any(a <= i < b for a, b in amount_spans)]
     if bank_name:
         kept = _strip_phrases(kept, [bank_name])
     markers = RECIPIENT_MARKERS.get(lang, frozenset()) | RECIPIENT_MARKERS["en"]
@@ -142,21 +138,25 @@ def extract_slots(text: str, lang: str, intent: Intent) -> Slots:
         return slots
 
     amount = extract_amount(norm, lang)
-    span = None
+    spans: tuple[tuple[int, int], ...] = ()
     if amount is not None:
-        span = (amount.start, amount.end)
+        spans = amount.spans or ((amount.start, amount.end),)
         slots.amount_candidates_kobo = list(amount.candidates_kobo)
-        if not amount.is_ambiguous:
+        if amount.is_ambiguous:
+            slots.amount_ambiguity = amount.reason
+        else:
             slots.amount_kobo = amount.kobo
 
     if intent == Intent.SEND_MONEY and slots.account_number is None:
-        slots.recipient = _extract_recipient(words, span, bank[1] if bank else None, lang)
+        slots.recipient = _extract_recipient(words, spans, bank[1] if bank else None, lang)
     return slots
 
 
 def _follow_up(intent: Intent, slots: Slots, missing: list[str]) -> str | None:
     if slots.amount_kobo is None and len(slots.amount_candidates_kobo) > 1:
-        return "ask_amount_ambiguous"
+        return (
+            "ask_amount_several" if slots.amount_ambiguity == "several" else "ask_amount_ambiguous"
+        )
     if "amount" in missing:
         return "ask_amount"
     if "recipient" in missing:
@@ -164,6 +164,63 @@ def _follow_up(intent: Intent, slots: Slots, missing: list[str]) -> str | None:
     if "phone" in missing:
         return "ask_helper_phone"
     return None
+
+
+# Saying not to do something must never start a payment. Phrases are matched
+# on normalised text, so "don't" is "dont". Yoruba, Hausa and Igbo negatives
+# wait for native speakers (docs/languages.md).
+_NEGATIONS = (
+    "dont send",
+    "do not send",
+    "dont pay",
+    "do not pay",
+    "dont transfer",
+    "do not transfer",
+    "never send",
+    "stop sending",
+    "no need to send",
+    "dont buy",
+    "do not buy",
+    # Nigerian Pidgin
+    "no send",
+    "no pay",
+    "make you no",
+    "no do am",
+    "no transfer",
+    "no buy",
+)
+# Questions about money that already moved are about history, not a new payment.
+_QUESTION_STARTS = frozenset({"who", "did", "has", "have", "when", "which", "wetin"})
+_QUESTION_PHRASES = (
+    "how much did",
+    "how much have",
+    "how much i don",
+    "did i receive",
+    "have i received",
+    "who sent",
+    "who send",
+    "who don send",
+    "salary",
+    "received",
+    "receive",
+)
+
+
+def _is_negated(norm: str) -> bool:
+    padded = f" {norm} "
+    return any(f" {phrase} " in padded for phrase in _NEGATIONS)
+
+
+def _is_question_about_history(norm: str, raw: str) -> bool:
+    words = norm.split()
+    if not words:
+        return False
+    padded = f" {norm} "
+    return (
+        words[0] in _QUESTION_STARTS
+        or any(f" {phrase} " in padded for phrase in _QUESTION_PHRASES)
+        or (raw.strip().endswith("?") and words[0] in {"how", "what"} and "much" in words)
+    )
 
 
 def parse(text: str, lang: str = "en", threshold: float = 0.7) -> ParsedIntent:
@@ -176,8 +233,17 @@ def parse(text: str, lang: str = "en", threshold: float = 0.7) -> ParsedIntent:
     if lang not in SUPPORTED_LANGUAGES:
         raise ValueError(f"unsupported language: {lang}")
 
-    words = set(normalise(text).split())
+    norm = normalise(text)
+    words = set(norm.split())
     intent, specificity, matched = _match_intent(words, lang)
+    if intent in (Intent.SEND_MONEY, Intent.BUY_AIRTIME, Intent.UNKNOWN) and _is_negated(norm):
+        # "Don't send money to Bisi": stop, never start a payment.
+        return ParsedIntent(Intent.CANCEL, 0.9, Slots(), [], False, None)
+    if intent in (Intent.SEND_MONEY, Intent.UNKNOWN) and _is_question_about_history(norm, text):
+        # "Who send me money?", "How much did I send to Bisi?", "Did my salary pay?"
+        intent = Intent.LAST_TRANSACTIONS
+        slots = extract_slots(text, lang, intent)
+        return ParsedIntent(intent, 0.8, slots, [], False, None)
     slots = extract_slots(text, lang, intent)
 
     if intent == Intent.UNKNOWN:

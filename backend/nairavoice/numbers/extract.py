@@ -39,6 +39,11 @@ class AmountParse:
     candidates_kobo: tuple[int, ...]
     start: int
     end: int
+    # "colloquial" for "one fifty"; "several" when the sentence has more than
+    # one amount, such as "I have 5 friends, send 500 to Bisi".
+    reason: str | None = None
+    # Token spans of every amount found, so names never swallow them.
+    spans: tuple[tuple[int, int], ...] = ()
 
     @property
     def is_ambiguous(self) -> bool:
@@ -257,11 +262,8 @@ def _parse_run(words: Sequence[str], run: _Run, lexicon: ScaleFirstLexicon | Non
     return kobo
 
 
-def _choose_run(words: Sequence[str], runs: list[_Run]) -> _Run:
-    for run in runs:
-        if run.end < len(words) and words[run.end] in _CURRENCY_WORDS:
-            return run
-    return runs[0]
+def _currency_runs(words: Sequence[str], runs: list[_Run]) -> list[_Run]:
+    return [r for r in runs if r.end < len(words) and words[r.end] in _CURRENCY_WORDS]
 
 
 def extract_amount(text: str, lang: str = ENGLISH) -> AmountParse | None:
@@ -273,15 +275,34 @@ def extract_amount(text: str, lang: str = ENGLISH) -> AmountParse | None:
     """
     words = tokenise(text)
     lexicon = SCALE_FIRST_LEXICONS.get(lang)
-    runs = _find_runs(words, lexicon)
-    if not runs:
+    parsed = [(run, _parse_run(words, run, lexicon)) for run in _find_runs(words, lexicon)]
+    parsed = [(run, values) for run, values in parsed if values]
+    if not parsed:
         return None
-    run = _choose_run(words, runs)
-    candidates = _parse_run(words, run, lexicon)
-    if not candidates:
-        return None
+    spans = tuple((run.start, run.end) for run, _ in parsed)
+    # Exactly one amount said with "naira" is the amount, whatever else is said.
+    marked = [p for p in parsed if p[0] in _currency_runs(words, [r for r, _ in parsed])]
+    if len(marked) == 1:
+        parsed = marked
+    if len(parsed) == 1:
+        run, values = parsed[0]
+        values = list(dict.fromkeys(values))
+        return AmountParse(
+            candidates_kobo=tuple(values),
+            start=run.start,
+            end=run.end,
+            reason="colloquial" if len(values) > 1 else None,
+            spans=spans,
+        )
+    # Several numbers: never pick one. The caller asks which was meant.
+    values = list(dict.fromkeys(v for _, vs in parsed for v in vs))
+    first = parsed[0][0]
     return AmountParse(
-        candidates_kobo=tuple(dict.fromkeys(candidates)), start=run.start, end=run.end
+        candidates_kobo=tuple(values),
+        start=first.start,
+        end=first.end,
+        reason="several" if len(values) > 1 else None,
+        spans=spans,
     )
 
 

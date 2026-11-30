@@ -13,6 +13,9 @@ examples:
   identify_note:
     - Which money be this
   cancel:
+    - 'Abeg no send am again'
     - Leave am
   repeat:
     - Talk am again
+  last_transactions:
+    - 'Who send me money?'

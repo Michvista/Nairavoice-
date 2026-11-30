@@ -58,6 +58,8 @@ NEEDS_PIN: frozenset[Intent] = frozenset(
 class Slots:
     amount_kobo: int | None = None
     amount_candidates_kobo: list[int] = field(default_factory=list)
+    # Why the amount needs a question: "colloquial" or "several".
+    amount_ambiguity: str | None = None
     recipient: str | None = None
     account_number: str | None = None
     bank_code: str | None = None

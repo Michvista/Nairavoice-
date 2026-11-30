@@ -12,6 +12,7 @@ prompts:
   confirm_intent: "I think you want to {intent_label}. Is that right?"
   ask_amount: "How much do you want to send?"
   ask_amount_ambiguous: "Did you mean {option_a}, or {option_b}?"
+  ask_amount_several: "I heard more than one amount: {options}. Which one should I send?"
   ask_recipient: "Who do you want to send it to?"
   ask_helper_phone: "Say your helper's phone number."
   recipient_not_found: "I did not find {name} in your contacts. Say their account number."

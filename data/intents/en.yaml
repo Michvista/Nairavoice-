@@ -18,6 +18,8 @@ examples:
     - Check my balance
     - How much money do I have
   last_transactions:
+    - 'How much did I send to Bisi?'
+    - 'Did my salary pay?'
     - Read my last five transactions
     - Tell me my transaction history
   read_alert:
@@ -42,6 +44,8 @@ examples:
     - Say that again
     - Repeat
   cancel:
+    - "Don't send money to Bisi"
+    - 'Do not pay Tunde'
     - Cancel
     - Stop
   help:
