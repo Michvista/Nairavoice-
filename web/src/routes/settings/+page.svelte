@@ -4,7 +4,7 @@
   import PageHeader from '$lib/components/PageHeader.svelte';
   import Switch from '$lib/components/Switch.svelte';
   import Icon, { type IconName } from '$lib/icons/Icon.svelte';
-  import { prefs, type Appearance, type TextSize } from '$lib/prefs.svelte';
+  import { prefs, type Appearance, type Listening, type TextSize } from '$lib/prefs.svelte';
   import { session } from '$lib/session.svelte';
   import { formatNaira } from '$lib/words';
   import { onMount } from 'svelte';
@@ -115,8 +115,24 @@
       />
     </div>
     <p class="text-muted">
-      Voice: {session.health?.speech_provider === 'mock' ? 'demo mode, using this device’s voice' : 'Nigerian voices from YarnGPT'}.
+      Speaking voice: {session.health?.speech_provider === 'mock' ? 'this phone’s voice (demo mode)' : 'Nigerian voices from YarnGPT'}.
     </p>
+    {#if session.health && session.health.speech_provider !== 'mock'}
+      <div class="flex flex-col gap-2">
+        <p class="flex items-center gap-2 text-lg font-semibold"><Icon name="mic" size={22} class="text-primary" /> Listening</p>
+        <Choice
+          label="Listening"
+          options={[
+            { value: 'auto', label: 'Automatic' },
+            { value: 'phone', label: 'This phone' },
+            { value: 'yarngpt', label: 'YarnGPT' }
+          ] as { value: Listening; label: string }[]}
+          value={prefs.listening}
+          onchange={(value) => (prefs.listening = value)}
+        />
+        <p class="text-muted">Automatic uses this phone for English and Pidgin, and YarnGPT for Yorùbá, Hausa and Igbo.</p>
+      </div>
+    {/if}
   </section>
 
   <section class="card flex flex-col gap-5 p-5" aria-labelledby="display-heading">

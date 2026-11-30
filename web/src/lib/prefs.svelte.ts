@@ -4,6 +4,7 @@ import { read, write } from './storage';
 
 export type Appearance = 'standard' | 'yellow' | 'white';
 export type TextSize = 'normal' | 'large' | 'larger';
+export type Listening = 'auto' | 'phone' | 'yarngpt';
 
 function load<T extends string>(key: string, fallback: T, allowed: readonly T[]): T {
   const value = read(key) as T | null;
@@ -15,6 +16,7 @@ class Prefs {
   textSize = $state<TextSize>(load('nv_text', 'normal', ['normal', 'large', 'larger']));
   speechRate = $state(Number(read('nv_rate') ?? '1') || 1);
   haptics = $state(read('nv_haptics') !== 'off');
+  listening = $state<Listening>(load('nv_listening', 'auto', ['auto', 'phone', 'yarngpt']));
 
   apply() {
     const root = document.documentElement;
@@ -24,6 +26,7 @@ class Prefs {
     write('nv_text', this.textSize);
     write('nv_rate', String(this.speechRate));
     write('nv_haptics', this.haptics ? 'on' : 'off');
+    write('nv_listening', this.listening);
   }
 }
 

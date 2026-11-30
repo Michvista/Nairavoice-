@@ -6,6 +6,8 @@
   import Talk from '$lib/components/Talk.svelte';
   import Icon, { type IconName } from '$lib/icons/Icon.svelte';
   import { session } from '$lib/session.svelte';
+  import { toPaddedWav } from '$lib/audio';
+  import { prefs } from '$lib/prefs.svelte';
   import { BrowserListener, buzz, Recorder } from '$lib/voice';
 
   const { api, assistant, say } = session;
@@ -26,9 +28,16 @@
    * provider, else the browser's own recognition, else typing.
    */
   type Hearing = 'server' | 'browser' | 'typing';
-  const hearing = $derived<Hearing>(
-    !mock && Recorder.supported() ? 'server' : BrowserListener.supported() ? 'browser' : 'typing'
-  );
+  const hearing = $derived.by<Hearing>(() => {
+    const server = !mock && Recorder.supported();
+    const browser = BrowserListener.supported();
+    // Automatic: phones recognise English and Pidgin well but rarely Yoruba,
+    // Hausa or Igbo, which YarnGPT is built for.
+    const preferServer = prefs.listening === 'yarngpt' || (prefs.listening === 'auto' && ['yo', 'ha', 'ig'].includes(session.language));
+    if (preferServer && server) return 'server';
+    if (browser) return 'browser';
+    return server ? 'server' : 'typing';
+  });
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -82,7 +91,7 @@
     if (!audio) return say('I did not hear anything. Tap the button and speak.');
     busy = true;
     try {
-      const command = await api.voiceCommand(audio, session.language);
+      const command = await api.voiceCommand(await toPaddedWav(audio), session.language);
       heard = command.transcript.text;
       await assistant.heard(command.transcript.text, command.result);
     } catch (error) {
@@ -170,7 +179,7 @@
 
     {#if mock || draft}
       <p class="rounded-2xl bg-soft px-4 py-3 text-muted">
-        {#if mock && hearing === 'browser'}Demo mode: your browser listens and speaks. Add a YarnGPT key for Nigerian voices.{/if}
+        {#if mock && hearing === 'browser'}Demo mode: your phone listens and speaks. Add a YarnGPT key for Nigerian voices.{/if}
         {#if mock && hearing === 'typing'}Demo mode: this browser cannot listen, so type instead.{/if}
         {#if draft}Replies in this language are unreviewed drafts.{/if}
       </p>

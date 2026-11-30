@@ -19,13 +19,14 @@ link: the web app at `/`, the API under `/v1`, and the API explorer at
 5. Open the link, choose a language, and sign in with the demo account:
    phone `08030000001`, PIN `1357`.
 
-### Turning on real speech
+### Nigerian voices
 
-In the service's **Environment** tab set `NV_SPEECH_PROVIDER` to `yarngpt`
-and check `NV_SPEECH_API_KEY` is set. Save; Render restarts the service.
-Optionally set `NV_SPEECH_VOICES`, for example `{"en": "umar", "yo": "idera"}`.
-Until then the talk button opens a text box, which is the safest way to demo
-with no key.
+The blueprint uses YarnGPT. Check `NV_SPEECH_API_KEY` is set in the
+service's **Environment** tab. Without it the app still works, using the
+phone's own voice and speech recognition. Optionally choose voices per
+language with `NV_SPEECH_VOICES`, for example `{"en": "umar", "yo": "idera"}`.
+Voices available: umar, osagie, mary, adaora, zainab, adam, idera, emma, wura,
+jude, chinenye and more (GET /api/v1/voices on YarnGPT lists them).
 
 ### Things to know about the free plan
 

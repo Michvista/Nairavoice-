@@ -19,9 +19,10 @@ services:
         value: "true"
       - key: NV_USE_DRAFT_PROMPTS
         value: "true"
-      # mock works with no key. Change to yarngpt once the key is set below.
+      # YarnGPT for Nigerian voices. Without a key the app falls back to the
+      # phone's own voice and recogniser, so it still works.
       - key: NV_SPEECH_PROVIDER
-        value: mock
+        value: yarngpt
       # Entered in the dashboard, never stored in this file.
       - key: NV_SPEECH_API_KEY
         sync: false

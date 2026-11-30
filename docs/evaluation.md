@@ -26,8 +26,23 @@ yet measured. Written amount sets in `data/numbers` pass 100% in CI; the
 target is 300 rows per language from native speakers.
 
 **Speech to text word error rate.** Same recordings against hand transcripts.
-Reported per language, no target. Result: not yet measured (needs provider
-keys, week 1).
+Reported per language, no target. Not yet measured with testers. Live checks
+of YarnGPT on 30 Nov 2026, using its own synthetic voices as input:
+
+* "Hello. Please tell me, what is my account balance?" was transcribed
+  exactly, and the app understood it.
+* "Your balance is fourteen thousand, five hundred naira" came back as "your
+  balance is 145 naira": numbers are written as digits and words can drop.
+  Every amount is read back in words before the PIN for this reason.
+* A short command, "Please, what is my balance?", came back as unrelated
+  words. Short commands are the weak spot, so the web app listens with the
+  phone's own recogniser for English and Pidgin by default and uses YarnGPT
+  for Yoruba, Hausa and Igbo. Users can change this in Settings.
+* Undocumented limits found and handled: audio must be at least 2 seconds
+  (the web app pads with silence), text to speak must be at least 20
+  characters (short replies are padded with pauses), and the speaking route
+  requires a voice.
+* Speed: about 2 seconds to speak a reply and about 2 seconds to transcribe.
 
 **Naira Eye accuracy.** Held out physical notes plus 50 live tries by
 testers. Target: 97% or more on the test set, wrong denomination under 1%.

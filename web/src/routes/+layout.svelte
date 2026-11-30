@@ -11,7 +11,7 @@
 
   $effect(() => {
     // Re-apply whenever a preference changes.
-    void [prefs.appearance, prefs.textSize, prefs.speechRate, prefs.haptics];
+    void [prefs.appearance, prefs.textSize, prefs.speechRate, prefs.haptics, prefs.listening];
     prefs.apply();
   });
 

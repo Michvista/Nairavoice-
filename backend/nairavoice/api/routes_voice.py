@@ -2,8 +2,9 @@ import logging
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 
 from nairavoice.api.deps import BankDep, SessionDep, SettingsDep, SpeechDep, UserDep
@@ -18,14 +19,18 @@ from nairavoice.api.schemas import (
     TranscriptOut,
     VoiceCommandOut,
 )
+from nairavoice.auth import service as auth
 from nairavoice.bank import BankAdapter
 from nairavoice.config import Settings
+from nairavoice.errors import RateLimited
 from nairavoice.intent import Intent, ParsedIntent, parse
 from nairavoice.models import Beneficiary, User
 from nairavoice.numbers.text import normalise
 from nairavoice.prompts import Speech, label, say
+from nairavoice.speech.cache import RateLimiter, SynthesisCache
 
 router = APIRouter(tags=["voice"])
+_bearer = HTTPBearer(auto_error=False)
 log = logging.getLogger("nairavoice.voice")
 
 MAX_AUDIO_BYTES = 512 * 1024  # about four minutes of 16 kHz Opus
@@ -117,10 +122,38 @@ async def transcribe(
     return TranscriptOut(**result.__dict__)
 
 
+_cache = SynthesisCache()
+_signed_out_limit = RateLimiter(limit=20)
+_signed_in_limit = RateLimiter(limit=60)
+
+
 @router.post("/v1/speech/synthesize", response_class=Response)
-def synthesize(body: SynthesizeRequest, speech: SpeechDep, user: UserDep) -> Response:
-    result = speech.synthesize(body.text, body.language, body.voice)
-    return Response(content=result.audio, media_type=result.media_type)
+def synthesize(
+    body: SynthesizeRequest,
+    request: Request,
+    session: SessionDep,
+    speech: SpeechDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Response:
+    """Text to speech. Open before sign in so onboarding is spoken; cached and rate limited."""
+    key = (body.text, body.language, body.voice)
+    result = _cache.get(key)
+    if result is None:
+        client = request.client.host if request.client else "unknown"
+        if credentials is not None:
+            user = auth.user_for_token(session, credentials.credentials)
+            allowed = _signed_in_limit.allow(f"user:{user.id}")
+        else:
+            allowed = _signed_out_limit.allow(f"ip:{client}")
+        if not allowed:
+            raise RateLimited()
+        result = speech.synthesize(body.text, body.language, body.voice)
+        _cache.put(key, result)
+    return Response(
+        content=result.audio,
+        media_type=result.media_type,
+        headers={"Cache-Control": "private, max-age=86400"},
+    )
 
 
 @router.post("/v1/intent/parse", response_model=IntentOut)
