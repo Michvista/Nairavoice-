@@ -10,8 +10,13 @@ link: the web app at `/`, the API under `/v1`, and the API explorer at
 2. Choose **New**, then **Blueprint**, and pick the `Nairavoice-` repository.
    Render reads `render.yaml` and creates two things: the `nairavoice` web
    service and the `nairavoicedb` Postgres database.
-3. When asked for `NV_SPEECH_API_KEY`, paste your YarnGPT key, or leave it
-   empty to start in demo mode. It is stored by Render, never in the repo.
+3. Render asks for three secrets: `NV_SPEECH_API_KEY` (YarnGPT),
+   `NV_FLUTTERWAVE_SECRET_KEY` and `NV_FLUTTERWAVE_WEBHOOK_HASH`. All can be
+   left empty. Without a YarnGPT key the app uses the phone's own voice;
+   without a Flutterwave key it uses the built in sandbox bank, with pretend
+   money and the same starter contacts. The log says which key is missing.
+   Add the keys later in the **Environment** tab. Render stores them, never
+   the repo.
 4. Press **Apply**. The first build takes about ten minutes. Your link is
    shown at the top of the service page, in the form
    `https://nairavoice.onrender.com` (Render adds a suffix if the name is

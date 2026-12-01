@@ -4,11 +4,14 @@ Every setting comes from the environment (prefix NV_) so the same image runs in
 local development, CI and the hosted demo. No secrets live in the repository.
 """
 
+import logging
 from enum import StrEnum
 from functools import lru_cache
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class SpeechProviderName(StrEnum):
@@ -89,6 +92,24 @@ class Settings(BaseSettings):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value[len(prefix) :]
         return value
+
+    @model_validator(mode="after")
+    def _fall_back_without_keys(self) -> "Settings":
+        """Run with the built in options when a provider's key is missing.
+
+        A deploy that turns on Flutterwave or a speech provider before the key
+        is added still works: the sandbox bank and the phone's own voice take
+        over, and the log says which key to add.
+        """
+        if self.bank_adapter is BankAdapterName.FLUTTERWAVE and not self.flutterwave_secret_key:
+            logger.warning("NV_FLUTTERWAVE_SECRET_KEY is not set: using the sandbox bank instead")
+            self.bank_adapter = BankAdapterName.SANDBOX
+        if self.speech_provider is not SpeechProviderName.MOCK and not self.speech_api_key:
+            logger.warning(
+                "NV_SPEECH_API_KEY is not set: speech falls back to the phone's own voice"
+            )
+            self.speech_provider = SpeechProviderName.MOCK
+        return self
 
 
 @lru_cache

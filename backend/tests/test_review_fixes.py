@@ -200,3 +200,25 @@ def test_every_new_tester_gets_their_own_copy(client: TestClient) -> None:
     names = sorted(c["nickname"] for c in client.get("/v1/beneficiaries", headers=mine).json())
     assert names == ["Bisi", "Bisi", "Mama Nkechi"]
     assert client.get("/v1/accounts/me/balance", headers=mine).json()["balance_kobo"] == 50_000_00
+
+
+def test_missing_keys_fall_back_to_the_built_in_options() -> None:
+    from nairavoice.config import BankAdapterName, Settings, SpeechProviderName
+
+    settings = Settings(
+        bank_adapter=BankAdapterName.FLUTTERWAVE,
+        flutterwave_secret_key=None,
+        speech_provider=SpeechProviderName.YARNGPT,
+        speech_api_key=None,
+    )
+    assert settings.bank_adapter is BankAdapterName.SANDBOX
+    assert settings.speech_provider is SpeechProviderName.MOCK
+
+    keyed = Settings(
+        bank_adapter=BankAdapterName.FLUTTERWAVE,
+        flutterwave_secret_key="FLWSECK_TEST-x",
+        speech_provider=SpeechProviderName.YARNGPT,
+        speech_api_key="sk_test",
+    )
+    assert keyed.bank_adapter is BankAdapterName.FLUTTERWAVE
+    assert keyed.speech_provider is SpeechProviderName.YARNGPT
